@@ -7,20 +7,18 @@
 </p>
 
 <p align="center">
-  A premium, high-performance developer workspace engineered to visualize and monitor your GitHub ecosystem in real time.
+  A high-performance GitHub intelligence workspace built to monitor your repositories, pull request queues, code reviews, organization activity, and monthly developer analytics in real time.
 </p>
 
 <p align="center">
   <a href="https://prism.nstsdc.org/"><strong>Explore Live Demo »</strong></a>
-</p>
-
-<p align="center">
-  <a href="https://prism-osdev.vercel.app/"><strong>Explore Live Demo (Backup) »</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://prism-osdev.vercel.app/"><strong>Backup Demo »</strong></a>
 </p>
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-blue?style=flat-square&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwind-css)](https://tailwindcss.com/)
 [![Framer Motion](https://img.shields.io/badge/Framer_Motion-12-black?style=flat-square&logo=framer)](https://www.framer.com/motion/)
 [![Deployed on Vercel](https://img.shields.io/badge/Deploy-Vercel-black?style=flat-square&logo=vercel)](https://prism-osdev.vercel.app/)
@@ -32,18 +30,25 @@
 
 ## Overview
 
-**PRism** is a modern GitHub intelligence suite that transforms raw git data into actionable insights, interactive analytics, and an intuitive management dashboard. Built with **Next.js 16**, **Tailwind CSS v4**, **React Three Fiber**, and **Framer Motion**, PRism provides a fluid and visually striking workspace for individual contributors, open-source maintainers, and engineering teams.
+**PRism** is a full-stack GitHub developer workspace built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **NextAuth.js**, **React Three Fiber**, and **Chart.js**. Instead of jumping across scattered GitHub tabs and notification inboxes, PRism consolidates your active engineering workflow into five focused views powered by GitHub's **REST v3** and **GraphQL v4** APIs.
+
+From a draggable terminal-inspired sign-in window floating over a live 3D WebGL ocean shader to a responsive desktop-and-mobile shell with a `⌘K` / `Ctrl+K` command palette, PRism balances tactile visual polish with practical developer telemetry.
 
 ---
 
-## Key Features
+## Core Views & Features
 
-- **Interactive Dashboard**: Real-time tracking of contribution streaks, active repositories, recent commits, and incoming GitHub notifications.
-- **Git Wrapped (GraphQL Powered)**: In-depth monthly metrics (commits, pull requests, issues, reviews), language distribution charts, and calculated **Developer Personas** (e.g., _Morning Bird_, _Night Owl_) derived from commit timestamps.
-- **Issues & Pull Requests Hub**: Comprehensive, searchable views of authored, assigned, mentioned, and review-requested PRs and issues with real-time status badges (Open, Merged, Closed).
-- **Organization Analytics**: Multi-organization contributor analysis tracking commit trends, PR velocity, and repository memberships across your teams.
-- **Reviews & Comments Center**: Dedicated review inbox categorizing pending review requests, active comment threads, and completed code reviews.
-- **State-of-the-Art Visuals**: Glassmorphism design system, smooth scrolling via **Lenis**, fluid 3D water mesh shaders with **React Three Fiber (Three.js)**, and custom retro-futuristic dither post-processing effects.
+### 1. Dashboard (`components/pages/Dashboard.tsx`)
+- **30-Day Snapshot Cards:** Displays animated counters (`AnimatedCounter`) for **Repositories Contributed To** (repositories pushed to or with PR activity in the past 30 days), **Commits in Last 30 Days** (via GraphQL `contributionsCollection`), and **Pull Requests Merged** (filtered by `merged_at` over the last 30 days).
+- **Contribution Activity Chart:** Interactive `Chart.js` line chart (`react-chartjs-2`) with a switchable **week** (7 days), **month** (30 days), and **year** (365 days) window, timezone-safe local date labels, and custom tooltips.
+- **Top Active Repositories:** Ranks your top 3 repositories by commit count across selectable **week**, **month**, or **year** intervals with proportional progress bars.
+- **Unified 30-Day Notification & Activity Feed:** Aggregates GitHub inbox notifications (mentions, review requests, assignments, comments), repository stars/forks (`received_events`), opened PRs, and merged PRs into a single chronological feed.
+- **Real-Time Contribution Streak:** Computed across a 3-year GraphQL contribution calendar (`app/page.tsx`) walking day-by-day in local calendar time, displayed as a streak badge in the header.
+
+### 2. Issues & PRs (`components/pages/IssuesAndPRs.tsx`)
+- **Unified Search & Triage:** Fetches paginated issues (`involves:`), pull requests (`involves:`), and pending review requests (`review-requested:`) via GitHub Search API and merges duplicates.
+- **Multi-Dimensional Filtering:** Filter by type (**All**, **Issues**, **PRs**), status (**All**, **Open**, **Merged**, **Closed**), and role (**All**, **Created**, **Assigned**, **Review Requested**), plus trimmed keyword search across title, repository name, and issue/PR number.
+- **Flexible Sorting & Summaries:** Sort by **Newest**, **Oldest**, **Most Commented**, or **Recently Updated**, with live summary cards and label pills.
 
 ---
 
