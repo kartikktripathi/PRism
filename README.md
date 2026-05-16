@@ -50,6 +50,27 @@ From a draggable terminal-inspired sign-in window floating over a live 3D WebGL 
 - **Multi-Dimensional Filtering:** Filter by type (**All**, **Issues**, **PRs**), status (**All**, **Open**, **Merged**, **Closed**), and role (**All**, **Created**, **Assigned**, **Review Requested**), plus trimmed keyword search across title, repository name, and issue/PR number.
 - **Flexible Sorting & Summaries:** Sort by **Newest**, **Oldest**, **Most Commented**, or **Recently Updated**, with live summary cards and label pills.
 
+### 3. Reviews & Comments (`components/pages/ReviewsAndComments.tsx`)
+- **Pending Review Queue:** Lists open pull requests where your review is requested—including PRs where you were re-requested after a prior review.
+- **Commented Pull Requests:** Tracks PR discussions where you have participated (`commenter:`), ordered by most recently updated.
+- **Completed Reviews:** Displays pull requests you have already reviewed (`reviewed-by:`) alongside summary counters and quick links.
+
+### 4. Organizations (`components/pages/Organizations.tsx`)
+- **Multi-Org Contribution Breakdown:** Queries your GitHub organization memberships (with cursor pagination) alongside 1-year `contributionsCollection` data (`commitContributionsByRepository`, `issueContributionsByRepository`, `pullRequestContributionsByRepository`, `pullRequestReviewContributionsByRepository`) and paginated commenter activity.
+- **Per-Organization Metrics:** Tracks commits, PRs, issues, reviews, comment threads, total contributions, and active repository counts per organization.
+- **Search & Ranking:** Filter organizations by name/login and sort by total contributions, individual metric categories, or alphabetically.
+
+### 5. GitStats / Developer Dossier (`components/pages/GitStats.tsx`)
+- **6-Month Analytics Grid:** Queries 6 months of GraphQL `contributionsCollection` data (commits, PRs, issues, reviews, repositories created, daily contribution calendars, and repository primary languages) alongside batched REST Search API queries for commit and issue timestamps.
+- **Developer Personas:** Profiles each month's coding schedule into one of five themed personas based on local commit/issue hour distribution:
+  - **Early-Bird Engineer** (*Dawn Catalyst*, 5am–12pm)
+  - **Post-Lunch Programmer** (*Midday Engine*, 12pm–5pm)
+  - **Shadow Scripter** (*Twilight Architect*, 5pm–9pm)
+  - **Nocturnal Developer** (*Midnight Alchemist*, 9pm–5am)
+  - **Silent Achiever** (*Quiet Orbit*, 0-activity months)
+- **Dedicated Monthly Dossier:** Clicking any month opens a detailed breakdown featuring a **Contribution Clock** bar, **2×2 metrics grid** (repositories worked on, repositories created, PRs opened, most used language), **Activity Pulse** daily bar chart (`MiniBarChart`), **Monthly Shift** percentage comparison against the prior month, and **Apex Day**.
+- **Session Caching:** Stores validated 6-month results in `sessionStorage` (keyed by access token under `gitstats_v2_`) for instant tab revisits and browser reloads, while avoiding caching if any Search API batch encounters a rate limit.
+
 ---
 
 ## Tech Stack
