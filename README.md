@@ -73,6 +73,20 @@ From a draggable terminal-inspired sign-in window floating over a live 3D WebGL 
 
 ---
 
+## Shell, Navigation & Visual System
+
+- **Command Menu (`components/ui/command-menu.tsx`):** Open with `⌘K` / `Ctrl+K` on desktop or the header search button on mobile. Supports full keyboard navigation (`←`, `↑`, `↓`, `→`, `Enter`, `Esc`) adapted to both the 2-column mobile and 3-column desktop grids.
+- **Mobile-First Responsive Shell (`app/page.tsx`, `app/globals.css`):**
+  - Fixed mobile bottom navigation bar with Primer Octicons and `env(safe-area-inset-bottom)` clearance.
+  - Dynamic viewport sizing (`100dvh`), coarse-pointer `44px` minimum touch targets, and dedicated mobile header triggers for quick search and sign-out.
+- **3D & Motion Layer:**
+  - `LiquidOcean` (`components/ui/liquid-ocean.tsx`): Interactive React Three Fiber / Three.js ocean mesh shader on the sign-in screen.
+  - `Dither` (`components/ui/dither.tsx`): Custom post-processing dither shader behind the desktop sidebar navigation.
+  - `SpotlightCard` (`components/ui/spotlight-card.tsx`), `FolderPreview` (`components/ui/folder-preview.tsx`), `LineHoverLink` (`components/ui/line-hover-link.tsx`), and `Lenis` smooth scrolling.
+- **Resilient Data Layer:** Exponential retry backoff (with `401`/`404` non-retryable detection, timer cleanup on sign-out/unmount, and `AbortController` request cancellation across subpages).
+
+---
+
 ## Tech Stack
 
 | Category            | Technology                                                                                | Description                                                 |
