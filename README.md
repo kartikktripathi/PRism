@@ -89,18 +89,17 @@ From a draggable terminal-inspired sign-in window floating over a live 3D WebGL 
 
 ## Tech Stack
 
-| Category            | Technology                                                                                | Description                                                 |
-| :------------------ | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| **Framework**       | [Next.js 16 (App Router)](https://nextjs.org/)                                            | Server Components, hybrid rendering & API routing           |
-| **Language**        | [TypeScript 5](https://www.typescriptlang.org/)                                           | Strict static typing across entire application              |
-| **Authentication**  | [NextAuth.js](https://next-auth.js.org/)                                                  | GitHub OAuth integration with secure session handling       |
-| **Styling**         | [Tailwind CSS v4](https://tailwindcss.com/)                                               | Modern utility-first CSS engine with PostCSS                |
-| **3D & Shaders**    | [React Three Fiber](https://r3f.docs.pmnd.rs/) / [Three.js](https://threejs.org/)         | Custom WebGL shaders and dynamic fluid mesh rendering       |
-| **Post-Processing** | [Postprocessing](https://pmndrs.github.io/postprocessing/)                                | Custom retro dither filter pipelines                        |
-| **Animation**       | [Framer Motion 12](https://www.framer.com/motion/)                                        | Layout animations, micro-interactions, and page transitions |
-| **Smooth Scroll**   | [Lenis](https://lenis.darkroom.engineering/)                                              | Inertial smooth scrolling engine                            |
-| **Data Viz**        | [Chart.js](https://www.chartjs.org/) & [React Chartjs 2](https://react-chartjs-2.js.org/) | Interactive contribution breakdown graphs and radar charts  |
-| **Icons**           | [GitHub Primer Octicons](https://primer.style/foundations/icons/)                         | Native GitHub icon library                                  |
+| Category | Technology | Role |
+| :--- | :--- | :--- |
+| **Framework** | [Next.js 16 (App Router)](https://nextjs.org/) | Hybrid rendering, API routes, and app shell |
+| **UI Library** | [React 19](https://react.dev/) | Component architecture and hooks |
+| **Language** | [TypeScript 5](https://www.typescriptlang.org/) | End-to-end static typing |
+| **Authentication** | [NextAuth.js v4](https://next-auth.js.org/) | GitHub OAuth (`read:user`, `read:org`, `user:email`, `repo`, `notifications`) |
+| **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) | Utility-first styling with CSS custom properties |
+| **3D & Shaders** | [React Three Fiber](https://r3f.docs.pmnd.rs/), [Three.js](https://threejs.org/), [Postprocessing](https://pmndrs.github.io/postprocessing/) | Ocean shader scene and sidebar dither effect |
+| **Animation** | [Framer Motion 12](https://www.framer.com/motion/) & [Lenis](https://lenis.darkroom.engineering/) | Modal/page transitions and inertial scrolling |
+| **Charts** | [Chart.js](https://www.chartjs.org/) & [react-chartjs-2](https://react-chartjs-2.js.org/) | Contribution activity line graph |
+| **Icons** | [@primer/octicons-react](https://primer.style/foundations/icons/) | GitHub-native vector iconography |
 
 ---
 
@@ -108,31 +107,34 @@ From a draggable terminal-inspired sign-in window floating over a live 3D WebGL 
 
 ```text
 PRism/
-├── app/                           # Next.js App Router root
-│   ├── api/auth/[...nextauth]/    # GitHub OAuth authentication endpoints
-│   ├── globals.css                # Tailwind CSS imports & theme variables
-│   ├── layout.tsx                 # Root layout & typography setup
-│   ├── page.tsx                   # Main dashboard view controller
-│   └── providers.tsx              # NextAuth session context provider
+├── app/
+│   ├── api/auth/[...nextauth]/
+│   │   └── route.ts               # GitHub OAuth provider & JWT/session callbacks
+│   ├── globals.css                # Tailwind CSS v4 config, pointer targets & dvh rules
+│   ├── layout.tsx                 # Root metadata, viewport, fonts & hydration guard
+│   ├── page.tsx                   # Authenticated shell, streak/feed fetchers & tab router
+│   └── providers.tsx              # NextAuth SessionProvider wrapper
 ├── components/
-│   ├── pages/                     # Primary feature modules & views
-│   │   ├── Dashboard.tsx          # Real-time metrics, streaks & feeds
-│   │   ├── GitStats.tsx           # Wrapped GraphQL analytics & charts
-│   │   ├── IssuesAndPRs.tsx       # Searchable PR & issue tracker
-│   │   ├── Organizations.tsx      # Multi-org contribution analyzer
-│   │   └── ReviewsAndComments.tsx # Code review queues & comment activity
-│   └── ui/                        # Reusable interface & visual elements
-│       ├── animated-counter.tsx   # Number rolling interpolation
-│       ├── command-menu.tsx       # Quick keyboard command palette
-│       ├── dashboard-loader.tsx   # Visual loading skeleton sequences
-│       ├── dither.tsx             # Custom shader dither effect component
-│       ├── folder-preview.tsx     # Dynamic drag-and-drop workspace UI
-│       ├── line-hover-link.tsx    # Magnetic link hover animation
-│       ├── liquid-ocean.tsx       # 3D fluid water mesh rendering (R3F)
-│       └── spotlight-card.tsx     # Mouse-tracking radial highlight cards
-├── lib/                           # Core utilities
-│   └── utils.ts                   # Class name merger (clsx + tailwind-merge)
-└── types/                         # TypeScript interface & type declarations
+│   ├── pages/
+│   │   ├── Dashboard.tsx          # 30-day stats, Chart.js graph, top repos & notifications
+│   │   ├── GitStats.tsx           # 6-month GraphQL analytics, personas & dossier view
+│   │   ├── IssuesAndPRs.tsx       # Paginated issue/PR search, filters & sorting
+│   │   ├── Organizations.tsx      # Multi-org GraphQL + comment metrics analyzer
+│   │   └── ReviewsAndComments.tsx # Pending reviews, commented PRs & review history
+│   └── ui/
+│       ├── animated-counter.tsx   # requestAnimationFrame easeOutExpo counter
+│       ├── command-menu.tsx       # ⌘K / Ctrl+K grid navigation modal
+│       ├── dashboard-loader.tsx   # Full-screen sync progress overlay
+│       ├── dither.tsx             # Sidebar shader effect
+│       ├── folder-preview.tsx     # Interactive folder preview card
+│       ├── line-hover-link.tsx    # Animated underline link
+│       ├── liquid-ocean.tsx       # R3F 3D ocean background
+│       └── spotlight-card.tsx     # Cursor-tracking spotlight container
+├── lib/
+│   └── utils.ts                   # cn() helper (clsx + tailwind-merge)
+├── public/                        # Persona banners, logo, and icons
+└── types/
+    └── next-auth.d.ts             # Session & JWT module augmentations
 ```
 
 ---
