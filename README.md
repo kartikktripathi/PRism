@@ -143,114 +143,77 @@ PRism/
 
 ### 1. Prerequisites
 
-- [Node.js](https://nodejs.org/) (version **18.x** or higher recommended)
-- [npm](https://www.npmjs.com/) or [pnpm](https://pnpm.io/)
-- A [GitHub Account](https://github.com/)
+- **Node.js** 18.x or higher
+- **npm** (or **pnpm** / **yarn**)
+- A **GitHub** account
 
----
+### 2. Create a GitHub OAuth App
 
-### 2. GitHub OAuth App Setup
+1. Open **GitHub** → **Settings** → **Developer Settings** → **OAuth Apps** → **[New OAuth App](https://github.com/settings/applications/new)**.
+2. Set the application fields:
+   - **Application name:** `PRism Local`
+   - **Homepage URL:** `http://localhost:3000`
+   - **Authorization callback URL:** `http://localhost:3000/api/auth/callback/github`
+3. Register the app and generate a **Client Secret**.
 
-To authenticate with GitHub and fetch user data:
-
-1. Navigate to **GitHub** → **Settings** → **Developer Settings** → **OAuth Apps** → **[New OAuth App](https://github.com/settings/applications/new)**.
-2. Fill in the following details:
-   - **Application name**: `PRism Local`
-   - **Homepage URL**: `http://localhost:3000`
-   - **Authorization callback URL**: `http://localhost:3000/api/auth/callback/github`
-3. Click **Register Application**, then generate a **Client Secret**.
-4. Copy both the **Client ID** and **Client Secret**.
-
----
-
-### 3. Installation
-
-Clone the repository and install dependencies:
+### 3. Install Dependencies
 
 ```bash
-# Clone the repository
 git clone https://github.com/kartikktripathi/PRism.git
-
-# Navigate to project directory
 cd PRism
-
-# Install dependencies
 npm install
 ```
 
----
-
 ### 4. Configure Environment Variables
 
-Create a `.env.local` file in the root directory:
-
-```bash
-cp .env.example .env.local
-```
-
-Populate the required environment variables:
+Create a `.env.local` file in the project root:
 
 ```env
 GITHUB_CLIENT_ID=your_github_oauth_client_id
 GITHUB_CLIENT_SECRET=your_github_oauth_client_secret
-NEXTAUTH_SECRET=generate_a_random_32_character_secret_key
+NEXTAUTH_SECRET=your_random_32_byte_secret
 NEXTAUTH_URL=http://localhost:3000
 ```
 
-> [!TIP]
-> You can generate a secure `NEXTAUTH_SECRET` by running:
->
-> ```bash
-> openssl rand -base64 32
-> ```
+Generate a secure `NEXTAUTH_SECRET` with:
 
----
+```bash
+openssl rand -base64 32
+```
 
-### 5. Running the Application
-
-Start the local development server:
+### 5. Run the Development Server
 
 ```bash
 npm run dev
 ```
 
-Visit [`http://localhost:3000`](http://localhost:3000) in your browser to view PRism.
+Open [`http://localhost:3000`](http://localhost:3000) in your browser and sign in with GitHub.
 
 ---
 
-## Scripts
+## Available Scripts
 
-| Command         | Description                                      |
-| :-------------- | :----------------------------------------------- |
-| `npm run dev`   | Runs the Next.js development server with Webpack |
-| `npm run build` | Builds the production bundle                     |
-| `npm run start` | Starts the production server                     |
-| `npm run lint`  | Lints codebase using ESLint                      |
-
----
-
-## Roadmap
-
-- [ ] **Spotify-Style Git Wrapped Cards**: Downloadable, high-res visual summaries for sharing directly on social channels (X, LinkedIn, GitHub).
-- [ ] **AI Pull Request Insights**: Automated standup updates and PR diff summaries powered by LLMs.
-- [ ] **Team & Peer Benchmarking**: Anonymized team-level metrics for cycle time, review latency, and merge frequency.
-- [ ] **Cross-Platform Support**: GitLab and Bitbucket integrations alongside GitHub.
-- [ ] **Desktop Client**: Native desktop application with system tray notifications and local workspace hooks via Tauri.
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Starts the Next.js development server (`next dev --webpack`) |
+| `npm run build` | Creates an optimized production build (`next build`) |
+| `npm run start` | Runs the production server (`next start`) |
+| `npm run lint` | Runs ESLint across the codebase |
 
 ---
 
 ## Contributing
 
-Contributions are welcome! Please feel free to open an issue or submit a pull request:
+Contributions are welcome:
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'feat: add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Commit your changes (`git commit -m "feat: describe your change"`)
+4. Push your branch (`git push origin feature/your-feature`)
 5. Open a Pull Request
 
 ---
 
 ## License
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for more information.
+Distributed under the MIT License. See [LICENSE](LICENSE) for details.
