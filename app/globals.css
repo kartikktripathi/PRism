@@ -42,7 +42,16 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  overflow-wrap: break-word;
   min-height: 100dvh;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p, li {
+  text-wrap: pretty;
 }
 
 @keyframes blink {
@@ -108,21 +117,7 @@ body {
 
 /* Lenis smooth scrolling styles */
 html.lenis,
-html.lenis :root {
-  --target-size: 24px;
-}
-
-@media (pointer: coarse) {
-  :root {
-    --target-size: 44px;
-  }
-}
-
-html {
-  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
-}
-
-body {
+html.lenis body {
   height: auto;
 }
 
