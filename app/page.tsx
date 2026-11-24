@@ -1080,7 +1080,7 @@ export default function Home() {
   const tabs = TABS;
 
   return (
-    <main className="h-screen w-screen bg-black text-[#a1a1aa] flex flex-col font-sans overflow-hidden select-none">
+    <main className="h-[100dvh] w-full bg-black text-[#a1a1aa] flex flex-col font-sans overflow-hidden select-none">
       {/* Top Header */}
       <header className="h-16 bg-black backdrop-blur-md flex items-center justify-between px-6 flex-shrink-0 z-10 shadow-2xl shadow-[#000000]">
         {/* Left Side: PRism Logo */}
