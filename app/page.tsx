@@ -986,13 +986,13 @@ export default function Home() {
         </div>
 
         <div
-          className="w-full max-w-lg relative z-10"
+          className="w-full max-w-lg relative z-10 px-3 sm:px-4"
           style={{
             left: position.x,
             top: position.y,
           }}
         >
-          <div className="rounded-lg bg-zinc-950/70 backdrop-blur-md shadow-2xl overflow-hidden">
+          <div className="rounded-lg bg-zinc-950/70 backdrop-blur-md shadow-2xl overflow-hidden border border-zinc-800/80">
             <div
               onMouseDown={handleMouseDown}
               className="cursor-move flex items-center justify-between px-4 py-3 border-b border-zinc-800/60 bg-zinc-900/20"
@@ -1002,24 +1002,24 @@ export default function Home() {
                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-500 cursor-pointer" />
                 <span className="w-2.5 h-2.5 rounded-full bg-green-500 cursor-pointer" />
               </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 justify-center">
+              <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 justify-center font-mono">
                 <span>http://localhost:3000/</span>
               </div>
               <div className="w-10" />
             </div>
 
-            <div className="p-6 md:p-8 space-y-6">
+            <div className="p-5 sm:p-6 md:p-8 space-y-6">
               <div className="space-y-2 text-center flex flex-col items-center">
                 <img
                   src="/logo.png"
-                  className="w-48 h-24 object-contain"
+                  className="w-36 sm:w-48 h-18 sm:h-24 object-contain"
                   alt="PRism Logo"
                 />
-                <h1 className="text-base text-zinc-200 font-semibold tracking-wide font-sans">
+                <h1 className="text-sm sm:text-base text-zinc-200 font-semibold tracking-wide font-sans">
                   <span className="text-emerald-500 font-bold">❯</span> PRism —
                   An Open Sourcerer's Playground
                 </h1>
-                <p className="text-xs text-zinc-500 leading-relaxed font-sans">
+                <p className="text-xs text-zinc-500 leading-relaxed font-sans max-w-sm">
                   A simple dashboard to track, review, and merge pull requests.
                   No bloat, no complex tracking. Just your repo queue in one
                   spot.
