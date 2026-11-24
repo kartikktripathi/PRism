@@ -1082,7 +1082,7 @@ export default function Home() {
   return (
     <main className="h-[100dvh] w-full bg-black text-[#a1a1aa] flex flex-col font-sans overflow-hidden select-none">
       {/* Top Header */}
-      <header className="h-16 bg-black backdrop-blur-md flex items-center justify-between px-6 flex-shrink-0 z-10 shadow-2xl shadow-[#000000]">
+      <header className="h-16 bg-black backdrop-blur-md flex items-center justify-between px-3 sm:px-6 flex-shrink-0 z-20 shadow-2xl shadow-[#000000] border-b border-zinc-900/40">
         {/* Left Side: PRism Logo */}
         <div
           onClick={() => {
@@ -1091,9 +1091,13 @@ export default function Home() {
             } catch {}
             window.location.reload();
           }}
-          className="flex justify-start -ml-15 translate-y-[13px] hover:cursor-pointer hover:scale-130 duration-500"
+          className="flex justify-start -ml-3 sm:-ml-8 md:-ml-15 translate-y-[8px] sm:translate-y-[13px] hover:cursor-pointer hover:scale-105 sm:hover:scale-125 transition-transform duration-300"
         >
-          <img src="/logo.png" className="w-36 h-16 object-contain" />
+          <img
+            src="/logo.png"
+            className="w-28 sm:w-36 h-12 sm:h-16 object-contain"
+            alt="PRism Logo"
+          />
         </div>
 
         {/* Right Side: GitHub Avatar & Name */}
