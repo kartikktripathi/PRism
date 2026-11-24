@@ -1029,11 +1029,11 @@ export default function Home() {
               <div className="pt-2">
                 <button
                   onClick={() => signIn("github")}
-                  className="group relative w-full flex items-center justify-between rounded-md border border-zinc-800 bg-zinc-900/30 hover:bg-white hover:text-black hover:border-white p-3.5 transition-all duration-150 cursor-pointer"
+                  className="group relative w-full min-h-[48px] flex items-center justify-between rounded-md border border-zinc-800 bg-zinc-900/30 hover:bg-white hover:text-black hover:border-white p-3.5 transition-all duration-150 cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
                     <svg
-                      className="w-4 h-4 fill-current"
+                      className="w-4 h-4 fill-current flex-shrink-0"
                       viewBox="0 0 24 24"
                       aria-hidden="true"
                     >
@@ -1048,7 +1048,7 @@ export default function Home() {
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 text-zinc-500 group-hover:text-black">
-                    <span className="text-[10px] font-mono">Enter</span>
+                    <span className="text-[10px] font-mono hidden sm:inline">Enter</span>
                     <span className="px-1 py-0.5 rounded border border-zinc-800 group-hover:border-zinc-300 text-[9px] font-mono">
                       ⏎
                     </span>
@@ -1062,7 +1062,8 @@ export default function Home() {
                   <span>status: unauthenticated</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span>press [Enter] anywhere to continue</span>
+                  <span className="hidden sm:inline">press [Enter] anywhere to continue</span>
+                  <span className="sm:hidden">tap button to sign in</span>
                 </div>
               </div>
             </div>
