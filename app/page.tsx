@@ -16,6 +16,10 @@ import { FolderPreview } from "@/components/ui/folder-preview";
 import { motion, AnimatePresence } from "framer-motion";
 import { Dither } from "@/components/ui/dither";
 import { CommandMenu } from "@/components/ui/command-menu";
+import {
+  SearchIcon,
+  SignOutIcon,
+} from "@primer/octicons-react";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -1100,8 +1104,19 @@ export default function Home() {
           />
         </div>
 
-        {/* Right Side: GitHub Avatar & Name */}
-        <div className="group/profile relative flex items-center h-full pr-1">
+        {/* Right Side: GitHub Avatar, Quick Search & Profile */}
+        <div className="flex items-center gap-2 sm:gap-3.5">
+          {/* Quick Command Menu trigger on mobile */}
+          <button
+            onClick={() => setIsCommandMenuOpen(true)}
+            className="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            aria-label="Open command menu"
+            title="Command Menu (⌘K)"
+          >
+            <SearchIcon size={15} />
+          </button>
+          {/* User profile & streak */}
+          <div className="group/profile relative flex items-center h-full pr-1">
           {/* Sliding wrapper containing Streak, Name, and Avatar */}
           <div className="flex items-center gap-3.5 transition-transform duration-300 ease-out group-hover/profile:-translate-x-10 z-10">
             {streak > 0 && (
@@ -1143,25 +1158,24 @@ export default function Home() {
             )}
           </div>
 
-          {/* Logout Button (Hidden behind/revealed on hover) */}
+            {/* Desktop Logout Button (revealed on hover) */}
+            <button
+              onClick={() => signOut()}
+              className="hidden md:flex absolute right-1 z-0 w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all cursor-pointer items-center justify-center top-1/2 -translate-y-1/2"
+              title="Sign out"
+            >
+              <SignOutIcon size={14} />
+            </button>
+          </div>
+
+          {/* Mobile-only Logout Button */}
           <button
             onClick={() => signOut()}
-            className="absolute right-1 z-0 w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all cursor-pointer flex items-center justify-center top-1/2 -translate-y-1/2"
+            className="md:hidden flex items-center justify-center w-9 h-9 rounded-full border border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:text-rose-400 hover:border-rose-900/50 transition-colors cursor-pointer"
+            aria-label="Sign out"
             title="Sign out"
           >
-            <svg
-              className="w-3.5 h-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M5 12h14M12 5l7 7-7 7"
-              />
-            </svg>
+            <SignOutIcon size={15} />
           </button>
         </div>
       </header>
