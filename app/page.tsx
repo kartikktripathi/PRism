@@ -1118,7 +1118,7 @@ export default function Home() {
           {/* User profile & streak */}
           <div className="group/profile relative flex items-center h-full pr-1">
           {/* Sliding wrapper containing Streak, Name, and Avatar */}
-          <div className="flex items-center gap-3.5 transition-transform duration-300 ease-out group-hover/profile:-translate-x-10 z-10">
+          <div className="flex items-center gap-2 sm:gap-3.5 transition-transform duration-300 ease-out md:group-hover/profile:-translate-x-10 z-10">
             {streak > 0 && (
               <div
                 className="flex items-center gap-1 text-amber-500 font-mono text-xs font-semibold"
@@ -1132,7 +1132,7 @@ export default function Home() {
             )}
 
             <div
-              className={`${montserrat.className} flex flex-col items-end text-[8px] leading-none gap-0.5 uppercase`}
+              className={`hidden sm:flex flex-col items-end text-[8px] leading-none gap-0.5 uppercase ${montserrat.className}`}
             >
               <span className="text-zinc-300 text-xs font-medium">
                 {session?.user?.name || "Open Sourcerer"}
@@ -1145,14 +1145,14 @@ export default function Home() {
             {session?.user?.image ? (
               <img
                 src={session.user.image}
-                className="w-8 h-8 rounded-full object-cover hover:cursor-pointer"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover hover:cursor-pointer flex-shrink-0"
                 alt="avatar"
                 onClick={() =>
                   window.open(`https://github.com/${username}`, "_blank")
                 }
               />
             ) : (
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono text-zinc-400">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-mono text-zinc-400 flex-shrink-0">
                 {session?.user?.name?.[0] || "User"}
               </div>
             )}
