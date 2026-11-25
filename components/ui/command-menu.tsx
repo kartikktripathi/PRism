@@ -118,9 +118,6 @@ export function CommandMenu({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, selectedIndex, pages, onSelectPage, onClose]);
 
-  const row1 = pages.slice(0, 3);
-  const row2 = pages.slice(3, 5);
-
   const renderCard = (page: string, index: number) => {
     const Icon = PAGE_ICONS[page] || HomeIcon;
     const isCurrent = page === activePage;
@@ -135,7 +132,7 @@ export function CommandMenu({
           onClose();
         }}
         onMouseEnter={() => setSelectedIndex(index)}
-        className={`relative w-[150px] sm:w-[160px] h-[135px] px-2.5 py-3 rounded-xl cursor-pointer border transition-all duration-150 flex flex-col items-center justify-center text-center select-none ${
+        className={`relative w-full h-[120px] sm:h-[135px] px-2 sm:px-2.5 py-2.5 sm:py-3 rounded-xl cursor-pointer border transition-all duration-150 flex flex-col items-center justify-center text-center select-none ${
           isHighlighted
             ? isCurrent
               ? "bg-zinc-800 border-zinc-500 ring-1 ring-white/20 shadow-xl text-white"
@@ -146,7 +143,7 @@ export function CommandMenu({
         }`}
       >
         <div
-          className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 transition-colors border ${
+          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center mb-1.5 sm:mb-2 transition-colors border ${
             isHighlighted
               ? isCurrent
                 ? "bg-zinc-800 text-white border-zinc-600"
@@ -156,16 +153,16 @@ export function CommandMenu({
                 : "bg-zinc-950/70 text-zinc-500 border-zinc-800"
           }`}
         >
-          <Icon size={20} />
+          <Icon size={18} />
         </div>
 
-        <span className="text-[11.5px] sm:text-xs font-semibold tracking-tight leading-tight text-center px-1 break-words">
+        <span className="text-[11px] sm:text-xs font-semibold tracking-tight leading-tight text-center px-1 break-words">
           {page}
         </span>
 
         {description && (
           <span
-            className={`text-[10px] mt-1 leading-tight text-center px-1 max-w-full ${
+            className={`text-[9.5px] sm:text-[10px] mt-1 leading-tight text-center px-1 max-w-full ${
               isCurrent ? "text-zinc-400" : "text-zinc-500"
             }`}
           >
@@ -179,7 +176,7 @@ export function CommandMenu({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -196,34 +193,34 @@ export function CommandMenu({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -8 }}
             transition={{ type: "spring", duration: 0.2, bounce: 0 }}
-            className="relative w-full max-w-xl bg-[#0e0e11] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden z-10 flex flex-col font-sans"
+            className="relative w-full max-w-lg bg-[#0e0e11] border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden z-10 flex flex-col font-sans max-h-[90dvh]"
           >
-            {/* Header */}
+            {/* Header with Title and Close Button */}
             <div
-              className={`flex items-center justify-center px-6 py-4 border-b border-zinc-800/80 ${montserrat.className}`}
+              className={`flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-zinc-800/80 ${montserrat.className}`}
             >
-              Command Menu
+              <span className="text-sm sm:text-base font-semibold text-white tracking-wide">
+                Navigation Menu
+              </span>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Close command menu"
+              >
+                <XIcon size={14} />
+              </button>
             </div>
 
             {/* Pages Grid Area */}
-            <div className="p-6 select-none flex flex-col items-center justify-center">
-              <div className="flex flex-col gap-3.5 items-center w-full">
-                {/* First row: 3 items (centered) */}
-                <div className="flex flex-wrap items-center justify-center gap-3.5 w-full">
-                  {row1.map((page, idx) => renderCard(page, idx))}
-                </div>
-
-                {/* Second row: 2 items (centered) */}
-                {row2.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-center gap-3.5 w-full">
-                    {row2.map((page, idx) => renderCard(page, idx + 3))}
-                  </div>
-                )}
+            <div className="p-4 sm:p-6 select-none overflow-y-auto">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5 w-full">
+                {pages.map((page, idx) => renderCard(page, idx))}
               </div>
             </div>
 
-            {/* Footer with key hints */}
-            <div className="flex items-center justify-between px-6 py-3 bg-zinc-900/60 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400">
+            {/* Footer with key hints (Desktop only) */}
+            <div className="hidden sm:flex items-center justify-between px-6 py-3 bg-zinc-900/60 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
                   <kbd className="px-1.5 py-0.5 bg-zinc-800 border border-zinc-700 rounded text-[10px]">
