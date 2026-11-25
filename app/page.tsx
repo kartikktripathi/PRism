@@ -17,6 +17,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Dither } from "@/components/ui/dither";
 import { CommandMenu } from "@/components/ui/command-menu";
 import {
+  HomeIcon,
+  GitPullRequestIcon,
+  CommentIcon,
+  OrganizationIcon,
+  GraphIcon,
   SearchIcon,
   SignOutIcon,
 } from "@primer/octicons-react";
@@ -1181,12 +1186,12 @@ export default function Home() {
       </header>
 
       {/* Main Container */}
-      <div className="flex flex-1 overflow-hidden w-full">
+      <div className="flex flex-1 overflow-hidden w-full relative">
         {/* Sidebar Nav */}
         <aside
           onMouseEnter={() => setIsSidebarHovered(true)}
           onMouseLeave={() => setIsSidebarHovered(false)}
-          className="w-60 bg-black py-8 px-4 flex flex-col justify-end h-[calc(100vh-80px)] mt-4 flex-shrink-0 relative overflow-hidden border-r border-t rounded-tr-2xl border-zinc-900"
+          className="hidden md:flex w-60 bg-black py-8 px-4 flex-col justify-end h-[calc(100dvh-80px)] mt-4 flex-shrink-0 relative overflow-hidden border-r border-t rounded-tr-2xl border-zinc-900"
         >
           {/* Dither Background Shader */}
           <div
@@ -1231,7 +1236,67 @@ export default function Home() {
               </div>
             )}
 
-            <AnimatePresence>
+            {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-900/80 px-2 py-1 flex items-center justify-around shadow-2xl"
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))" }}
+      >
+        {tabs.map((tab) => {
+          const isActive = selectedTab === tab;
+          const Icon =
+            tab === "Dashboard"
+              ? HomeIcon
+              : tab === "Issues & PRs"
+                ? GitPullRequestIcon
+                : tab === "Reviews & Comments"
+                  ? CommentIcon
+                  : tab === "Organizations"
+                    ? OrganizationIcon
+                    : GraphIcon;
+
+          const shortLabel =
+            tab === "Dashboard"
+              ? "Home"
+              : tab === "Issues & PRs"
+                ? "Issues/PRs"
+                : tab === "Reviews & Comments"
+                  ? "Reviews"
+                  : tab === "Organizations"
+                    ? "Orgs"
+                    : "GitStats";
+
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => handleTabChange(tab)}
+              className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-1 rounded-lg transition-all cursor-pointer relative ${
+                isActive
+                  ? "text-white font-semibold"
+                  : "text-zinc-500 hover:text-zinc-300"
+              }`}
+            >
+              <Icon
+                size={18}
+                className={
+                  isActive
+                    ? "text-white scale-110 transition-transform"
+                    : "text-zinc-500"
+                }
+              />
+              <span className="text-[10px] mt-1 tracking-tight leading-none font-mono">
+                {shortLabel}
+              </span>
+              {isActive && (
+                <span className="absolute bottom-0.5 w-4 h-0.5 bg-white rounded-full shadow-[0_0_8px_white]" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <AnimatePresence>
               {isSidebarHovered && (
                 <motion.div
                   initial="hidden"
@@ -1413,6 +1478,66 @@ export default function Home() {
           </main>
         </ReactLenis>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-900/80 px-2 py-1 flex items-center justify-around shadow-2xl"
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))" }}
+      >
+        {tabs.map((tab) => {
+          const isActive = selectedTab === tab;
+          const Icon =
+            tab === "Dashboard"
+              ? HomeIcon
+              : tab === "Issues & PRs"
+                ? GitPullRequestIcon
+                : tab === "Reviews & Comments"
+                  ? CommentIcon
+                  : tab === "Organizations"
+                    ? OrganizationIcon
+                    : GraphIcon;
+
+          const shortLabel =
+            tab === "Dashboard"
+              ? "Home"
+              : tab === "Issues & PRs"
+                ? "Issues/PRs"
+                : tab === "Reviews & Comments"
+                  ? "Reviews"
+                  : tab === "Organizations"
+                    ? "Orgs"
+                    : "GitStats";
+
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => handleTabChange(tab)}
+              className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-1 rounded-lg transition-all cursor-pointer relative ${
+                isActive
+                  ? "text-white font-semibold"
+                  : "text-zinc-500 hover:text-zinc-300"
+              }`}
+            >
+              <Icon
+                size={18}
+                className={
+                  isActive
+                    ? "text-white scale-110 transition-transform"
+                    : "text-zinc-500"
+                }
+              />
+              <span className="text-[10px] mt-1 tracking-tight leading-none font-mono">
+                {shortLabel}
+              </span>
+              {isActive && (
+                <span className="absolute bottom-0.5 w-4 h-0.5 bg-white rounded-full shadow-[0_0_8px_white]" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
       <AnimatePresence>
         {isTabLoading && (
