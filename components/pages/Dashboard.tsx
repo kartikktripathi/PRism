@@ -231,24 +231,26 @@ export default function Dashboard({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
-        <h1 className={`text-6xl text-white font-bold ${montserrat.className}`}>
+        <h1
+          className={`text-3xl sm:text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
+        >
           Welcome, {session?.user?.name?.split(" ")[0]}.
         </h1>
 
         <p
-          className={`mt-2 text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
+          className={`mt-1.5 sm:mt-2 text-sm sm:text-base md:text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
         >
           Here's what's happening across your GitHub in the past 30 days.
         </p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
         {stats.map((stat) => (
           <SpotlightCard
             key={stat.title}
             spotlightColor={stat.numColor}
-            className="h-[145px] transition-all duration-300 hover:translate-y-[-2px]"
+            className="h-auto min-h-[125px] sm:h-[145px] transition-all duration-300 hover:translate-y-[-2px]"
           >
             {/* Top Row: Title + Status Dot + Icon */}
             <div className="flex items-center justify-between w-full">
@@ -271,7 +273,7 @@ export default function Dashboard({
             {/* Middle Row: Animated Value */}
             <div className="mt-3 flex items-baseline gap-1.5">
               <span
-                className={`text-7xl font-semibold tracking-tight ${leagueSpartan.className}`}
+                className={`text-5xl sm:text-6xl md:text-7xl font-semibold tracking-tight ${leagueSpartan.className}`}
                 style={{ color: stat.numColor }}
               >
                 <AnimatedCounter value={stat.value} />
@@ -401,7 +403,7 @@ export default function Dashboard({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
             {topRepos.map((repo, idx) => {
               const maxCommits = topRepos[0]?.count || 1;
               const percentage = Math.round((repo.count / maxCommits) * 100);
