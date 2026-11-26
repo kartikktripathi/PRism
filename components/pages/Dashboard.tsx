@@ -271,7 +271,7 @@ export default function Dashboard({
             </div>
 
             {/* Middle Row: Animated Value */}
-            <div className="mt-3 flex items-baseline gap-1.5">
+            <div className="mt-2.5 sm:mt-3 flex items-baseline gap-1.5">
               <span
                 className={`text-5xl sm:text-6xl md:text-7xl font-semibold tracking-tight ${leagueSpartan.className}`}
                 style={{ color: stat.numColor }}
@@ -286,7 +286,7 @@ export default function Dashboard({
       {/* Commit Graph Section */}
       <div>
         <h3
-          className={`text-xl text-white font-semibold tracking-wide ${leagueSpartan.className}`}
+          className={`text-lg sm:text-xl text-white font-semibold tracking-wide ${leagueSpartan.className}`}
         >
           Contribution Activity
         </h3>
@@ -295,7 +295,7 @@ export default function Dashboard({
           <span className="relative inline-block z-30">
             <button
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="font-semibold text-white hover:text-white focus:outline-none transition-colors underline underline-offset-4 cursor-pointer inline-flex items-center gap-1.5 align-baseline"
+              className="font-semibold text-white hover:text-white focus:outline-none transition-colors underline underline-offset-4 cursor-pointer inline-flex items-center gap-1.5 align-baseline min-h-[28px]"
             >
               {duration}
             </button>
@@ -314,7 +314,7 @@ export default function Dashboard({
                         setDuration(opt);
                         setIsDropdownOpen(false);
                       }}
-                      className={`w-full text-left px-3 py-1.5 text-[11px] font-mono transition-colors cursor-pointer ${
+                      className={`w-full text-left px-3 py-2 text-[11px] font-mono transition-colors cursor-pointer min-h-[36px] flex items-center ${
                         duration === opt
                           ? "bg-gray-600 text-white font-semibold"
                           : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
@@ -330,7 +330,7 @@ export default function Dashboard({
         </p>
 
         {(filteredContributionData || []).length === 0 ? (
-          <div className="rounded-lg border border-zinc-800 border-dashed bg-zinc-950/10 p-8 text-center">
+          <div className="rounded-lg border border-zinc-800 border-dashed bg-zinc-950/10 p-6 sm:p-8 text-center mt-3 sm:mt-4">
             <p className="text-xs text-zinc-500 font-mono">
               No contributions recorded on GitHub in the past{" "}
               {duration === "week" ? "7" : duration === "month" ? "30" : "365"}{" "}
@@ -338,7 +338,7 @@ export default function Dashboard({
             </p>
           </div>
         ) : (
-          <div className="rounded-lg bg-zinc-950/30 p-6 h-[300px]">
+          <div className="rounded-lg bg-zinc-950/30 p-3 sm:p-6 h-[230px] sm:h-[300px] mt-3 sm:mt-4">
             <Line data={chartData} options={chartOptions} />
           </div>
         )}
@@ -347,16 +347,16 @@ export default function Dashboard({
       {/* Top Repositories Section */}
       <div>
         <h3
-          className={`text-xl text-white font-semibold tracking-wide ${leagueSpartan.className}`}
+          className={`text-lg sm:text-xl text-white font-semibold tracking-wide ${leagueSpartan.className}`}
         >
           Top Repositories{" "}
         </h3>
-        <p className="text-xs text-zinc-500 mt-1 mb-6">
+        <p className="text-xs text-zinc-500 mt-1 mb-4 sm:mb-6">
           Based on your commit activity over the past{" "}
           <span className="relative inline-block z-30">
             <button
               onClick={() => setIsCommitDropdownOpen(!isCommitDropdownOpen)}
-              className="font-semibold text-white hover:text-white focus:outline-none transition-colors underline underline-offset-4 cursor-pointer inline-flex items-center gap-1.5 align-baseline"
+              className="font-semibold text-white hover:text-white focus:outline-none transition-colors underline underline-offset-4 cursor-pointer inline-flex items-center gap-1.5 align-baseline min-h-[28px]"
             >
               {commitDuration}
             </button>
@@ -375,7 +375,7 @@ export default function Dashboard({
                         setCommitDuration(opt);
                         setIsCommitDropdownOpen(false);
                       }}
-                      className={`w-full text-left px-3 py-1.5 text-[11px] font-mono transition-colors cursor-pointer ${
+                      className={`w-full text-left px-3 py-2 text-[11px] font-mono transition-colors cursor-pointer min-h-[36px] flex items-center ${
                         commitDuration === opt
                           ? "bg-gray-600 text-white font-semibold"
                           : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
@@ -391,7 +391,7 @@ export default function Dashboard({
         </p>
 
         {topRepos.length === 0 ? (
-          <div className="rounded-lg border border-zinc-800 border-dashed bg-zinc-950/10 p-8 text-center">
+          <div className="rounded-lg border border-zinc-800 border-dashed bg-zinc-950/10 p-6 sm:p-8 text-center">
             <p className="text-xs text-zinc-500 font-mono">
               No commits recorded on GitHub in the past{" "}
               {commitDuration === "week"
@@ -474,18 +474,18 @@ export default function Dashboard({
             {notifications.map((notif: any) => (
               <div
                 key={notif.id}
-                className="group flex items-start justify-between py-2 text-xs font-mono transition-colors duration-150"
+                className="group flex flex-col sm:flex-row sm:items-start justify-between py-2 text-xs font-mono transition-colors duration-150 gap-1 sm:gap-0"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
                   {notif.actor?.avatarUrl && (
                     <img
                       src={notif.actor.avatarUrl}
-                      className="w-6 h-6 rounded-full border border-zinc-800 bg-zinc-900 object-cover"
+                      className="w-6 h-6 rounded-full border border-zinc-800 bg-zinc-900 object-cover flex-shrink-0 mt-0.5"
                       alt={notif.actor.login}
                     />
                   )}
-                  <div className="space-y-0.5">
-                    <div className="text-zinc-400 group-hover:text-zinc-300 transition-colors duration-150">
+                  <div className="space-y-0.5 min-w-0 flex-1">
+                    <div className="text-zinc-400 group-hover:text-zinc-300 transition-colors duration-150 break-words">
                       <span className="font-semibold text-zinc-300 group-hover:text-zinc-200 transition-colors">
                         {notif.actor?.login || "Someone"}
                       </span>{" "}
@@ -499,7 +499,7 @@ export default function Dashboard({
                           href={notif.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-zinc-300 hover:text-white transition-colors hover:underline font-medium"
+                          className="text-zinc-300 hover:text-white transition-colors hover:underline font-medium break-all"
                         >
                           {notif.title}
                         </a>
@@ -508,20 +508,20 @@ export default function Dashboard({
                           href={notif.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-zinc-300 hover:text-white transition-colors hover:underline font-medium"
+                          className="text-zinc-300 hover:text-white transition-colors hover:underline font-medium break-all"
                         >
                           {notif.repo}
                         </a>
                       )}
                     </div>
                     {notif.type !== "star" && notif.type !== "fork" && (
-                      <span className="text-[10px] text-zinc-600 group-hover:text-zinc-500 block transition-colors">
+                      <span className="text-[10px] text-zinc-600 group-hover:text-zinc-500 block transition-colors truncate">
                         in {notif.repo}
                       </span>
                     )}
                   </div>
                 </div>
-                <span className="text-[10px] text-zinc-500 whitespace-nowrap ml-4 font-mono group-hover:text-zinc-400 transition-colors">
+                <span className="text-[10px] text-zinc-500 whitespace-nowrap ml-8 sm:ml-4 font-mono group-hover:text-zinc-400 transition-colors self-start sm:self-auto flex-shrink-0">
                   {new Date(notif.createdAt).toLocaleDateString(undefined, {
                     month: "short",
                     day: "numeric",
