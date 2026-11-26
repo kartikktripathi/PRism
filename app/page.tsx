@@ -1120,48 +1120,52 @@ export default function Home() {
           >
             <SearchIcon size={15} />
           </button>
+
           {/* User profile & streak */}
           <div className="group/profile relative flex items-center h-full pr-1">
-          {/* Sliding wrapper containing Streak, Name, and Avatar */}
-          <div className="flex items-center gap-2 sm:gap-3.5 transition-transform duration-300 ease-out md:group-hover/profile:-translate-x-10 z-10">
-            {streak > 0 && (
+            <div className="flex items-center gap-2 sm:gap-3.5 transition-transform duration-300 ease-out md:group-hover/profile:-translate-x-10 z-10">
+              {streak > 0 && (
+                <div
+                  className="flex items-center gap-1 text-amber-500 font-mono text-xs font-semibold"
+                  title={`${streak} day contribution streak`}
+                >
+                  <span className={`${outfit.className} text-base sm:text-lg`}>
+                    {streak >= 1000 ? "1000+" : streak}
+                  </span>
+                  <img
+                    className="w-5 h-5 sm:w-6 sm:h-6 object-contain"
+                    src="/fire.gif"
+                    alt="fire"
+                  />
+                </div>
+              )}
+
               <div
-                className="flex items-center gap-1 text-amber-500 font-mono text-xs font-semibold"
-                title={`${streak} day contribution streak`}
+                className={`${montserrat.className} hidden sm:flex flex-col items-end text-[8px] leading-none gap-0.5 uppercase`}
               >
-                <span className={`${outfit.className} text-lg`}>
-                  {streak >= 1000 ? "1000+" : streak}
+                <span className="text-zinc-300 text-xs font-medium">
+                  {session?.user?.name || "Open Sourcerer"}
                 </span>
-                <img className="w-6 h-6 object-contain" src="/fire.gif" />
+                <span className="text-zinc-500">
+                  {username || "Username Unavailable"}
+                </span>
               </div>
-            )}
 
-            <div
-              className={`hidden sm:flex flex-col items-end text-[8px] leading-none gap-0.5 uppercase ${montserrat.className}`}
-            >
-              <span className="text-zinc-300 text-xs font-medium">
-                {session?.user?.name || "Open Sourcerer"}
-              </span>
-              <span className="text-zinc-500">
-                {username || "Username Unavailable"}
-              </span>
+              {session?.user?.image ? (
+                <img
+                  src={session.user.image}
+                  className="w-8 h-8 rounded-full object-cover hover:cursor-pointer ring-1 ring-zinc-800"
+                  alt="avatar"
+                  onClick={() =>
+                    window.open(`https://github.com/${username}`, "_blank")
+                  }
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono text-zinc-400 bg-zinc-900 border border-zinc-800">
+                  {session?.user?.name?.[0] || "User"}
+                </div>
+              )}
             </div>
-
-            {session?.user?.image ? (
-              <img
-                src={session.user.image}
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover hover:cursor-pointer flex-shrink-0"
-                alt="avatar"
-                onClick={() =>
-                  window.open(`https://github.com/${username}`, "_blank")
-                }
-              />
-            ) : (
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-mono text-zinc-400 flex-shrink-0">
-                {session?.user?.name?.[0] || "User"}
-              </div>
-            )}
-          </div>
 
             {/* Desktop Logout Button (revealed on hover) */}
             <button
@@ -1187,7 +1191,7 @@ export default function Home() {
 
       {/* Main Container */}
       <div className="flex flex-1 overflow-hidden w-full relative">
-        {/* Sidebar Nav */}
+        {/* Sidebar Nav (Desktop only) */}
         <aside
           onMouseEnter={() => setIsSidebarHovered(true)}
           onMouseLeave={() => setIsSidebarHovered(false)}
@@ -1236,67 +1240,7 @@ export default function Home() {
               </div>
             )}
 
-            {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-900/80 px-2 py-1 flex items-center justify-around shadow-2xl"
-        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))" }}
-      >
-        {tabs.map((tab) => {
-          const isActive = selectedTab === tab;
-          const Icon =
-            tab === "Dashboard"
-              ? HomeIcon
-              : tab === "Issues & PRs"
-                ? GitPullRequestIcon
-                : tab === "Reviews & Comments"
-                  ? CommentIcon
-                  : tab === "Organizations"
-                    ? OrganizationIcon
-                    : GraphIcon;
-
-          const shortLabel =
-            tab === "Dashboard"
-              ? "Home"
-              : tab === "Issues & PRs"
-                ? "Issues/PRs"
-                : tab === "Reviews & Comments"
-                  ? "Reviews"
-                  : tab === "Organizations"
-                    ? "Orgs"
-                    : "GitStats";
-
-          return (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => handleTabChange(tab)}
-              className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] py-1 px-1 rounded-lg transition-all cursor-pointer relative ${
-                isActive
-                  ? "text-white font-semibold"
-                  : "text-zinc-500 hover:text-zinc-300"
-              }`}
-            >
-              <Icon
-                size={18}
-                className={
-                  isActive
-                    ? "text-white scale-110 transition-transform"
-                    : "text-zinc-500"
-                }
-              />
-              <span className="text-[10px] mt-1 tracking-tight leading-none font-mono">
-                {shortLabel}
-              </span>
-              {isActive && (
-                <span className="absolute bottom-0.5 w-4 h-0.5 bg-white rounded-full shadow-[0_0_8px_white]" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      <AnimatePresence>
+            <AnimatePresence>
               {isSidebarHovered && (
                 <motion.div
                   initial="hidden"
@@ -1405,7 +1349,7 @@ export default function Home() {
         <ReactLenis
           ref={lenisRef}
           root="asChild"
-          className="flex-1 overflow-y-auto p-8 bg-black"
+          className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 pb-24 md:pb-8 bg-black w-full"
           options={{
             autoRaf: true,
             duration: 1.2,
