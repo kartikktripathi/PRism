@@ -207,17 +207,17 @@ export default function ReviewsAndComments({
   );
 
   return (
-    <div className="space-y-8 select-none">
+    <div className="space-y-6 sm:space-y-8 select-none">
       {/* Header and Sync Control */}
       <div className="flex flex-col gap-4">
         <div>
           <h1
-            className={`text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
+            className={`text-3xl sm:text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
           >
             Reviews & Comments
           </h1>
           <p
-            className={`mt-2 text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
+            className={`mt-1.5 sm:mt-2 text-sm sm:text-base md:text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
           >
             Manage incoming code reviews and actions assigned directly to you.
           </p>
@@ -225,7 +225,7 @@ export default function ReviewsAndComments({
       </div>
 
       {/* Summary Widgets */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
         {[
           {
             title: "Awaiting Review",
@@ -246,7 +246,7 @@ export default function ReviewsAndComments({
           <SpotlightCard
             key={stat.title}
             spotlightColor={stat.color}
-            className="h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
+            className="h-auto min-h-[110px] sm:h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
           >
             <div className="flex flex-col justify-between h-full w-full">
               {/* Top Row: Title + Status Dot */}
@@ -260,7 +260,7 @@ export default function ReviewsAndComments({
                     }}
                   />
                   <span
-                    className={`text-[10px] font-mono font-medium tracking-wider text-zinc-500 uppercase ${leagueSpartan.className}`}
+                    className={`text-[9px] sm:text-[10px] font-mono font-medium tracking-wider text-zinc-500 uppercase ${leagueSpartan.className}`}
                   >
                     {stat.title}
                   </span>
@@ -268,13 +268,13 @@ export default function ReviewsAndComments({
               </div>
 
               {/* Value Row with AnimatedCounter */}
-              <div className="mt-3 flex items-baseline gap-1.5">
+              <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5">
                 <span
-                  className={`text-5xl font-semibold tracking-tight ${leagueSpartan.className}`}
+                  className={`text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight ${leagueSpartan.className}`}
                   style={{ color: stat.color }}
                 >
                   {loading ? (
-                    <span className="text-2xl font-mono text-zinc-500">
+                    <span className="text-xl sm:text-2xl font-mono text-zinc-500">
                       ...
                     </span>
                   ) : (
@@ -416,7 +416,7 @@ export default function ReviewsAndComments({
                             </div>
 
                             {/* Right Side: Comments and Assignees */}
-                            <div className="flex items-center gap-5 ml-7.5 md:ml-0 flex-shrink-0 self-end md:self-center">
+                            <div className="flex items-center gap-4 sm:gap-5 ml-7 sm:ml-7.5 md:ml-0 flex-shrink-0 self-start sm:self-end md:self-center mt-1 sm:mt-0">
                               {item.comments > 0 && (
                                 <div className="flex items-center gap-1.5 text-zinc-600 group-hover:text-zinc-500 transition-colors font-mono text-[10px]">
                                   <CommentIcon size={14} />
@@ -611,7 +611,7 @@ export default function ReviewsAndComments({
                         </div>
 
                         {/* Right Side: Comments and Assignees */}
-                        <div className="flex items-center gap-5 ml-7.5 md:ml-0 flex-shrink-0 self-end md:self-center">
+                        <div className="flex items-center gap-4 sm:gap-5 ml-7 sm:ml-7.5 md:ml-0 flex-shrink-0 self-start sm:self-end md:self-center mt-1 sm:mt-0">
                           {item.comments > 0 && (
                             <div className="flex items-center gap-1.5 text-zinc-600 group-hover:text-zinc-500 transition-colors font-mono text-[10px]">
                               <CommentIcon size={14} />
@@ -804,7 +804,7 @@ export default function ReviewsAndComments({
                         </div>
 
                         {/* Right Side: Comments and Assignees */}
-                        <div className="flex items-center gap-5 ml-7.5 md:ml-0 flex-shrink-0 self-end md:self-center">
+                        <div className="flex items-center gap-4 sm:gap-5 ml-7 sm:ml-7.5 md:ml-0 flex-shrink-0 self-start sm:self-end md:self-center mt-1 sm:mt-0">
                           {item.comments > 0 && (
                             <div className="flex items-center gap-1.5 text-zinc-600 group-hover:text-zinc-500 transition-colors font-mono text-[10px]">
                               <CommentIcon size={14} />
