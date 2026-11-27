@@ -454,16 +454,16 @@ export default function Organizations({
   );
 
   return (
-    <div className="space-y-8 select-none">
+    <div className="space-y-6 sm:space-y-8 select-none">
       {/* Header */}
       <div>
         <h1
-          className={`text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
+          className={`text-3xl sm:text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
         >
           Organizations
         </h1>
         <p
-          className={`mt-2 text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
+          className={`mt-1.5 sm:mt-2 text-sm sm:text-base md:text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
         >
           Track and analyze your contributions (commits, PRs, issues, reviews,
           comments) in organization codebases in the past year.
@@ -471,7 +471,7 @@ export default function Organizations({
       </div>
 
       {/* Summary Widgets */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
         {[
           {
             title: "Total Organizations",
@@ -492,7 +492,7 @@ export default function Organizations({
           <SpotlightCard
             key={stat.title}
             spotlightColor={stat.color}
-            className="h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
+            className="h-auto min-h-[110px] sm:h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
           >
             <div className="flex flex-col justify-between h-full w-full">
               {/* Top Row: Title + Status Dot */}
@@ -506,7 +506,7 @@ export default function Organizations({
                     }}
                   />
                   <span
-                    className={`text-[10px] font-mono font-medium tracking-wider text-zinc-500 uppercase ${leagueSpartan.className}`}
+                    className={`text-[9px] sm:text-[10px] font-mono font-medium tracking-wider text-zinc-500 uppercase ${leagueSpartan.className}`}
                   >
                     {stat.title}
                   </span>
@@ -514,13 +514,13 @@ export default function Organizations({
               </div>
 
               {/* Value Row with AnimatedCounter */}
-              <div className="mt-3 flex items-baseline gap-1.5">
+              <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5">
                 <span
-                  className={`text-5xl font-semibold tracking-tight ${leagueSpartan.className}`}
+                  className={`text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight ${leagueSpartan.className}`}
                   style={{ color: stat.color }}
                 >
                   {loading ? (
-                    <span className="text-2xl font-mono text-zinc-500">
+                    <span className="text-xl sm:text-2xl font-mono text-zinc-500">
                       ...
                     </span>
                   ) : (
@@ -769,71 +769,71 @@ export default function Organizations({
 
                       {/* Subtle & Rigid Modern Minimalist Metrics Bar */}
                       <div className="grid grid-cols-5 rounded-md bg-zinc-950/40 border border-zinc-800/60 divide-x divide-zinc-800/60 font-mono py-2">
-                        <div className="flex flex-col items-center justify-center px-1 text-center">
-                          <div className="flex items-center justify-center gap-1 text-zinc-500 mb-0.5">
+                        <div className="flex flex-col items-center justify-center px-0.5 sm:px-1 text-center">
+                          <div className="flex items-center justify-center gap-0.5 sm:gap-1 text-zinc-500 mb-0.5">
                             <GitCommitIcon className="w-3 h-3 text-zinc-400 flex-shrink-0" />
-                            <span className="text-[9px] uppercase tracking-wider text-zinc-500">
+                            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-zinc-500">
                               Commits
                             </span>
                           </div>
                           <span
-                            className={`text-sm font-semibold tabular-nums transition-colors ${org.commits > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
+                            className={`text-xs sm:text-sm font-semibold tabular-nums transition-colors ${org.commits > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
                           >
                             {org.commits}
                           </span>
                         </div>
 
-                        <div className="flex flex-col items-center justify-center px-1 text-center">
-                          <div className="flex items-center justify-center gap-1 text-zinc-500 mb-0.5">
+                        <div className="flex flex-col items-center justify-center px-0.5 sm:px-1 text-center">
+                          <div className="flex items-center justify-center gap-0.5 sm:gap-1 text-zinc-500 mb-0.5">
                             <GitPullRequestIcon className="w-3 h-3 text-emerald-500/80 flex-shrink-0" />
-                            <span className="text-[9px] uppercase tracking-wider text-zinc-500">
+                            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-zinc-500">
                               PRs
                             </span>
                           </div>
                           <span
-                            className={`text-sm font-semibold tabular-nums transition-colors ${org.pullRequests > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
+                            className={`text-xs sm:text-sm font-semibold tabular-nums transition-colors ${org.pullRequests > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
                           >
                             {org.pullRequests}
                           </span>
                         </div>
 
-                        <div className="flex flex-col items-center justify-center px-1 text-center">
-                          <div className="flex items-center justify-center gap-1 text-zinc-500 mb-0.5">
+                        <div className="flex flex-col items-center justify-center px-0.5 sm:px-1 text-center">
+                          <div className="flex items-center justify-center gap-0.5 sm:gap-1 text-zinc-500 mb-0.5">
                             <IssueOpenedIcon className="w-3 h-3 text-amber-500/80 flex-shrink-0" />
-                            <span className="text-[9px] uppercase tracking-wider text-zinc-500">
+                            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-zinc-500">
                               Issues
                             </span>
                           </div>
                           <span
-                            className={`text-sm font-semibold tabular-nums transition-colors ${org.issues > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
+                            className={`text-xs sm:text-sm font-semibold tabular-nums transition-colors ${org.issues > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
                           >
                             {org.issues}
                           </span>
                         </div>
 
-                        <div className="flex flex-col items-center justify-center px-1 text-center">
-                          <div className="flex items-center justify-center gap-1 text-zinc-500 mb-0.5">
+                        <div className="flex flex-col items-center justify-center px-0.5 sm:px-1 text-center">
+                          <div className="flex items-center justify-center gap-0.5 sm:gap-1 text-zinc-500 mb-0.5">
                             <EyeIcon className="w-3 h-3 text-purple-400/80 flex-shrink-0" />
-                            <span className="text-[9px] uppercase tracking-wider text-zinc-500">
+                            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-zinc-500">
                               Reviews
                             </span>
                           </div>
                           <span
-                            className={`text-sm font-semibold tabular-nums transition-colors ${org.reviews > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
+                            className={`text-xs sm:text-sm font-semibold tabular-nums transition-colors ${org.reviews > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
                           >
                             {org.reviews}
                           </span>
                         </div>
 
-                        <div className="flex flex-col items-center justify-center px-1 text-center">
-                          <div className="flex items-center justify-center gap-1 text-zinc-500 mb-0.5">
+                        <div className="flex flex-col items-center justify-center px-0.5 sm:px-1 text-center">
+                          <div className="flex items-center justify-center gap-0.5 sm:gap-1 text-zinc-500 mb-0.5">
                             <CommentIcon className="w-3 h-3 text-blue-400/80 flex-shrink-0" />
-                            <span className="text-[9px] uppercase tracking-wider text-zinc-500">
+                            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider text-zinc-500">
                               Comments
                             </span>
                           </div>
                           <span
-                            className={`text-sm font-semibold tabular-nums transition-colors ${org.comments > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
+                            className={`text-xs sm:text-sm font-semibold tabular-nums transition-colors ${org.comments > 0 ? "text-zinc-200 group-hover:text-white" : "text-zinc-600"}`}
                           >
                             {org.comments}
                           </span>

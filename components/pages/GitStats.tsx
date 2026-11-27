@@ -1087,13 +1087,13 @@ export default function GitWrapped({
 
     return (
       <div
-        className={`space-y-8 select-none animate-fade-in ${montserrat.className}`}
+        className={`space-y-6 sm:space-y-8 select-none animate-fade-in ${montserrat.className}`}
       >
         {/* Top bar with back button & Report indicator */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           <button
             onClick={() => setSelectedMonth(null)}
-            className="w-fit flex items-center gap-2 border border-zinc-800 bg-zinc-900/30 hover:bg-zinc-900/60 hover:border-zinc-700 hover:text-white text-zinc-400 text-xs px-3.5 py-2.5 rounded transition-all cursor-pointer"
+            className="w-fit flex items-center gap-2 border border-zinc-800 bg-zinc-900/30 hover:bg-zinc-900/60 hover:border-zinc-700 hover:text-white text-zinc-400 text-xs px-3.5 py-2.5 rounded transition-all cursor-pointer min-h-[40px]"
           >
             <svg
               className="w-4 h-4"
@@ -1112,7 +1112,7 @@ export default function GitWrapped({
           </button>
 
           <div
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-[10px] tracking-wider uppercase select-none ${theme.accentBg} ${theme.accentBorder} ${theme.primaryText}`}
+            className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full border text-[10px] tracking-wider uppercase select-none ${theme.accentBg} ${theme.accentBorder} ${theme.primaryText}`}
           >
             <span className="w-1.5 h-1.5 rounded-full bg-current" />
             {theme.themeTitle} Mode Active
@@ -1120,16 +1120,16 @@ export default function GitWrapped({
         </div>
 
         {/* Page Header */}
-        <div className="relative pb-6 border-b border-zinc-900/80">
+        <div className="relative pb-4 sm:pb-6 border-b border-zinc-900/80">
           {/* Subtle colored glow blur in the background */}
           <div
             className={`absolute top-[-100px] left-1/4 w-72 h-72 rounded-full blur-[120px] opacity-20 pointer-events-none -z-10 ${theme.glowColor}`}
           />
 
-          <h1 className="text-4xl md:text-5xl text-white font-bold tracking-tight">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl text-white font-bold tracking-tight">
             {selectedMonth}
           </h1>
-          <p className="text-zinc-500 text-xs mt-2 uppercase tracking-widest">
+          <p className="text-zinc-500 text-[10px] sm:text-xs mt-1.5 sm:mt-2 uppercase tracking-widest">
             Dedicated Developer Dossier
           </p>
         </div>
@@ -1302,22 +1302,22 @@ export default function GitWrapped({
           </div>
 
           {/* Right Column: Month Metrics Grid & Activity Graph (lg:col-span-7) */}
-          <div className="lg:col-span-7 space-y-6 w-full animate-fade-in">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-6 w-full animate-fade-in">
             {selectedStat !== undefined && (
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-6">
                 {/* 2x2 Metrics Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                   {/* Repositories Worked On */}
                   <SpotlightCard
                     spotlightColor={theme.spotlight}
-                    className="h-[120px]"
+                    className="h-auto min-h-[100px] sm:h-[120px]"
                   >
                     <div className="flex flex-col justify-between h-full w-full">
-                      <span className="text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
+                      <span className="text-[9px] sm:text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
                         Repositories Worked On
                       </span>
                       <span
-                        className={`text-4xl font-bold ${theme.primaryText}`}
+                        className={`text-2xl sm:text-4xl font-bold ${theme.primaryText}`}
                       >
                         {selectedStat.repositories}
                       </span>
@@ -1327,13 +1327,13 @@ export default function GitWrapped({
                   {/* Repositories Created */}
                   <SpotlightCard
                     spotlightColor={theme.spotlight}
-                    className="h-[120px]"
+                    className="h-auto min-h-[100px] sm:h-[120px]"
                   >
                     <div className="flex flex-col justify-between h-full w-full">
-                      <span className="text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
+                      <span className="text-[9px] sm:text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
                         Repositories Created
                       </span>
-                      <span className="text-4xl font-bold text-white tracking-tight">
+                      <span className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
                         {selectedStat.reposCreated}
                       </span>
                     </div>
@@ -1342,13 +1342,13 @@ export default function GitWrapped({
                   {/* PRs Opened */}
                   <SpotlightCard
                     spotlightColor={theme.spotlight}
-                    className="h-[120px]"
+                    className="h-auto min-h-[100px] sm:h-[120px]"
                   >
                     <div className="flex flex-col justify-between h-full w-full">
-                      <span className="text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
+                      <span className="text-[9px] sm:text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
                         Pull Requests Opened
                       </span>
-                      <span className="text-4xl font-bold text-white tracking-tight">
+                      <span className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
                         {selectedStat.pullRequests}
                       </span>
                     </div>
@@ -1357,14 +1357,14 @@ export default function GitWrapped({
                   {/* Most Used Language */}
                   <SpotlightCard
                     spotlightColor={theme.spotlight}
-                    className="h-[120px]"
+                    className="h-auto min-h-[100px] sm:h-[120px]"
                   >
                     <div className="flex flex-col justify-between h-full w-full">
-                      <span className="text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
+                      <span className="text-[9px] sm:text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
                         Most Used Language
                       </span>
                       <span
-                        className="text-2xl font-bold tracking-tight truncate"
+                        className="text-lg sm:text-2xl font-bold tracking-tight truncate"
                         title={selectedStat.mostUsedLanguage}
                       >
                         {selectedStat.mostUsedLanguage || "None"}
@@ -1374,7 +1374,7 @@ export default function GitWrapped({
                 </div>
 
                 {/* Daily Activity Chart Card */}
-                <SpotlightCard spotlightColor={theme.spotlight} className="p-6">
+                <SpotlightCard spotlightColor={theme.spotlight} className="p-4 sm:p-6">
                   <div className="w-full">
                     <h3 className="text-sm font-semibold text-white tracking-wide">
                       Activity Pulse
@@ -1496,20 +1496,20 @@ export default function GitWrapped({
   }
 
   return (
-    <div className={`space-y-8 select-none ${montserrat.className}`}>
+    <div className={`space-y-6 sm:space-y-8 select-none ${montserrat.className}`}>
       {/* Page Header */}
       <div>
-        <h1 className="text-5xl md:text-6xl text-white font-bold tracking-tight">
+        <h1 className="text-3xl sm:text-5xl md:text-6xl text-white font-bold tracking-tight">
           GitStats
         </h1>
-        <p className="mt-2 text-lg text-zinc-400 font-light tracking-wide">
+        <p className="mt-1.5 sm:mt-2 text-sm sm:text-base md:text-lg text-zinc-400 font-light tracking-wide">
           Monthly breakdown of your GitHub contributions and activity.
         </p>
       </div>
 
       {/* Summary Widgets */}
       {!error && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {[
             {
               title: "Total Commits",
@@ -1535,7 +1535,7 @@ export default function GitWrapped({
             <SpotlightCard
               key={stat.title}
               spotlightColor={stat.color}
-              className="h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
+              className="h-auto min-h-[110px] sm:h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
             >
               <div className="flex flex-col justify-between h-full w-full">
                 <div className="flex items-center justify-between w-full">
@@ -1547,19 +1547,19 @@ export default function GitWrapped({
                         boxShadow: `0 0 8px ${stat.color}`,
                       }}
                     />
-                    <span className="text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
+                    <span className="text-[9px] sm:text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
                       {stat.title}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-baseline gap-1.5">
+                <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5">
                   <span
-                    className="text-5xl font-semibold tracking-tight"
+                    className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight"
                     style={{ color: stat.color }}
                   >
                     {loading ? (
-                      <span className="text-2xl text-zinc-500">...</span>
+                      <span className="text-xl sm:text-2xl text-zinc-500">...</span>
                     ) : (
                       <AnimatedCounter value={stat.value} />
                     )}
@@ -1586,8 +1586,8 @@ export default function GitWrapped({
 
       {/* Grid container */}
       {!error && (
-        <div className="border-t border-zinc-900/60 pt-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="border-t border-zinc-900/60 pt-6 sm:pt-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {loading
               ? Array.from({ length: 6 }).map((_, idx) => (
                   <SkeletonCard key={idx} />
