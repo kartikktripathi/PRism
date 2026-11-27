@@ -420,17 +420,17 @@ export default function IssuesAndPRs({
   );
 
   return (
-    <div className="space-y-8 select-none">
+    <div className="space-y-6 sm:space-y-8 select-none">
       {/* Header and Sync Control */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1
-            className={`text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
+            className={`text-3xl sm:text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
           >
             Issues & Pull Requests
           </h1>
           <p
-            className={`mt-2 text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
+            className={`mt-1.5 sm:mt-2 text-sm sm:text-base md:text-lg text-zinc-400 font-light tracking-wide ${leagueSpartan.className}`}
           >
             Track conversations, code review requests, and assignments from your
             active repositories.
@@ -439,7 +439,7 @@ export default function IssuesAndPRs({
       </div>
 
       {/* Summary Widgets */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
         {[
           {
             title: "Open Issues",
@@ -465,7 +465,7 @@ export default function IssuesAndPRs({
           <SpotlightCard
             key={stat.title}
             spotlightColor={stat.color}
-            className="h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
+            className="h-auto min-h-[110px] sm:h-[140px] transition-all duration-300 hover:translate-y-[-2px]"
           >
             <div className="flex flex-col justify-between h-full w-full">
               {/* Top Row: Title + Status Dot */}
@@ -479,7 +479,7 @@ export default function IssuesAndPRs({
                     }}
                   />
                   <span
-                    className={`text-[10px] font-mono font-medium tracking-wider text-zinc-500 uppercase ${leagueSpartan.className}`}
+                    className={`text-[9px] sm:text-[10px] font-mono font-medium tracking-wider text-zinc-500 uppercase ${leagueSpartan.className}`}
                   >
                     {stat.title}
                   </span>
@@ -487,13 +487,13 @@ export default function IssuesAndPRs({
               </div>
 
               {/* Value Row with AnimatedCounter */}
-              <div className="mt-3 flex items-baseline gap-1.5">
+              <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5">
                 <span
-                  className={`text-5xl font-semibold tracking-tight ${leagueSpartan.className}`}
+                  className={`text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight ${leagueSpartan.className}`}
                   style={{ color: stat.color }}
                 >
                   {loading ? (
-                    <span className="text-2xl font-mono text-zinc-500">
+                    <span className="text-xl sm:text-2xl font-mono text-zinc-500">
                       ...
                     </span>
                   ) : (
@@ -510,7 +510,7 @@ export default function IssuesAndPRs({
       <div className="space-y-4 border-t border-zinc-900/60 pt-6">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           {/* Main Tabs */}
-          <div className="flex border-b border-zinc-900/60 pb-px gap-1.5">
+          <div className="flex border-b border-zinc-900/60 pb-px gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap">
             {(["all", "issues", "prs"] as const).map((tab) => {
               const isActive = activeTab === tab;
               const countText =
@@ -532,7 +532,7 @@ export default function IssuesAndPRs({
                         setRoleFilter("all");
                     }
                   }}
-                  className={`px-3 py-2 text-xs rounded-t font-mono transition-all border-b-2 cursor-pointer capitalize ${
+                  className={`px-3 py-2 text-xs rounded-t font-mono transition-all border-b-2 cursor-pointer capitalize min-h-[36px] flex items-center ${
                     isActive
                       ? "border-white text-white font-medium bg-zinc-900/30"
                       : "border-transparent text-zinc-500 hover:text-zinc-300"
@@ -569,12 +569,12 @@ export default function IssuesAndPRs({
               placeholder="Search title, number, repo..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-zinc-950/40 border border-zinc-800/50 hover:border-zinc-700/80 focus:border-zinc-600 text-zinc-300 placeholder-zinc-600 rounded text-xs font-mono outline-none transition-all"
+              className="w-full pl-9 pr-4 py-2.5 bg-zinc-950/40 border border-zinc-800/50 hover:border-zinc-700/80 focus:border-zinc-600 text-zinc-300 placeholder-zinc-600 rounded text-xs font-mono outline-none transition-all"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-600 hover:text-zinc-400 cursor-pointer"
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-600 hover:text-zinc-400 cursor-pointer min-h-[44px] min-w-[36px] justify-center"
               >
                 <svg
                   className="w-3.5 h-3.5"
@@ -595,8 +595,8 @@ export default function IssuesAndPRs({
         </div>
 
         {/* Sub-Filters and Sorters */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-zinc-950/15 border border-zinc-900/60 p-3.5 rounded-lg text-xs font-mono">
-          <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3 sm:gap-4 bg-zinc-950/15 border border-zinc-900/60 p-3 sm:p-3.5 rounded-lg text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             {/* Status Filter */}
             <div className="flex items-center gap-2">
               <span className="text-zinc-600 text-[11px]">Status:</span>
@@ -612,7 +612,7 @@ export default function IssuesAndPRs({
                   <button
                     key={status}
                     onClick={() => setStatusFilter(status)}
-                    className={`px-2.5 py-1 text-[10px] capitalize transition-colors cursor-pointer border-r border-zinc-800/80 last:border-0 ${
+                    className={`px-2.5 py-1.5 text-[10px] capitalize transition-colors cursor-pointer border-r border-zinc-800/80 last:border-0 min-h-[30px] ${
                       statusFilter === status
                         ? "bg-zinc-900 text-white font-semibold"
                         : "text-zinc-500 hover:text-zinc-300"
@@ -641,7 +641,7 @@ export default function IssuesAndPRs({
                   <button
                     key={role}
                     onClick={() => setRoleFilter(role)}
-                    className={`px-2.5 py-1 text-[10px] capitalize transition-colors cursor-pointer border-r border-zinc-800/80 last:border-0 ${
+                    className={`px-2.5 py-1.5 text-[10px] capitalize transition-colors cursor-pointer border-r border-zinc-800/80 last:border-0 min-h-[30px] ${
                       roleFilter === role
                         ? "bg-zinc-900 text-white font-semibold"
                         : "text-zinc-500 hover:text-zinc-300"
@@ -869,7 +869,7 @@ export default function IssuesAndPRs({
                     </div>
 
                     {/* Right Side: Comments and Assignees */}
-                    <div className="flex items-center gap-5 ml-7.5 md:ml-0 flex-shrink-0 self-end md:self-center">
+                    <div className="flex items-center gap-4 sm:gap-5 ml-7 sm:ml-7.5 md:ml-0 flex-shrink-0 self-start sm:self-end md:self-center mt-1 sm:mt-0">
                       {/* Comments Indicator */}
                       {item.comments > 0 && (
                         <div className="flex items-center gap-1.5 text-zinc-600 group-hover:text-zinc-400 transition-colors font-mono text-[10px]">
