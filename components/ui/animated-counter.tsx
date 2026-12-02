@@ -14,12 +14,13 @@ export function AnimatedCounter({
   useEffect(() => {
     const start = 0;
     const end = value;
-    if (start === end) {
+    if (start === end || duration <= 0) {
       setCount(end);
       return;
     }
 
     const startTime = performance.now();
+    let rafId = 0;
 
     function updateNumber(now: number) {
       const elapsed = now - startTime;
@@ -27,15 +28,19 @@ export function AnimatedCounter({
 
       // Easing function: easeOutExpo (starts fast, decays smoothly to final value)
       const easeProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const nextValue = Math.trunc(easeProgress * end);
 
-      setCount(Math.floor(easeProgress * end));
+      setCount(nextValue === 0 ? 0 : nextValue);
 
       if (progress < 1) {
-        requestAnimationFrame(updateNumber);
+        rafId = requestAnimationFrame(updateNumber);
+      } else {
+        setCount(end);
       }
     }
 
-    requestAnimationFrame(updateNumber);
+    rafId = requestAnimationFrame(updateNumber);
+    return () => cancelAnimationFrame(rafId);
   }, [value, duration]);
 
   return <span>{count}</span>;
