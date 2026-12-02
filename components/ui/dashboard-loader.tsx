@@ -17,13 +17,15 @@ export interface LoadStates {
 }
 
 interface DashboardLoaderProps {
-  loadStates: LoadStates;
+  loadStates?: LoadStates;
 }
 
-export function DashboardLoader(
-  {}: DashboardLoaderProps = {} as DashboardLoaderProps,
-) {
+export function DashboardLoader({ loadStates }: DashboardLoaderProps = {}) {
   const [showSlowMessage, setShowSlowMessage] = React.useState(false);
+
+  const statuses = loadStates ? Object.values(loadStates) : [];
+  const completedCount = statuses.filter((s) => s.status === "success").length;
+  const hasErrors = statuses.some((s) => s.errorCount > 0 || s.status === "error");
 
   React.useEffect(() => {
     const timer = setTimeout(() => {
@@ -77,8 +79,15 @@ export function DashboardLoader(
           />
         </div>
         <p className="text-zinc-500 font-mono text-[11px] tracking-wider uppercase">
-          Hit the PRism logo to sync your GitHub data
+          {statuses.length > 0
+            ? `Syncing your GitHub data (${completedCount}/${statuses.length})`
+            : "Syncing your GitHub data"}
         </p>
+        {hasErrors && (
+          <p className="text-amber-500/80 font-mono text-[10px] tracking-wider mt-1.5 text-center">
+            retrying rate-limited or failed requests...
+          </p>
+        )}
         {showSlowMessage && (
           <p className="text-zinc-600 font-mono text-[10px] tracking-wider mt-2 animate-fade-in text-center">
             taking longer than usual..
