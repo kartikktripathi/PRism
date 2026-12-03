@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   HomeIcon,
@@ -49,18 +49,25 @@ export function CommandMenu({
   onSelectPage,
 }: CommandMenuProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const selectedIndexRef = useRef(0);
+  selectedIndexRef.current = selectedIndex;
 
   // Focus active page when modal opens
   useEffect(() => {
     if (isOpen) {
       const activeIdx = pages.indexOf(activePage);
-      setSelectedIndex(activeIdx >= 0 ? activeIdx : 0);
+      const nextIdx = activeIdx >= 0 ? activeIdx : 0;
+      setSelectedIndex(nextIdx);
+      selectedIndexRef.current = nextIdx;
     }
-  }, [isOpen, activePage, pages]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, activePage]);
 
   // Global window keydown listener for seamless arrow and enter navigation
   useEffect(() => {
     if (!isOpen) return;
+
+    const getColumnCount = () => (window.innerWidth >= 640 ? 3 : 2);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const total = pages.length;
@@ -74,38 +81,31 @@ export function CommandMenu({
         setSelectedIndex((prev) => (prev - 1 + total) % total);
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
-        if (total === 5) {
-          // Row 1 (0, 1, 2) -> Row 2 (3, 4)
-          setSelectedIndex((prev) => {
-            if (prev === 0) return 3;
-            if (prev === 1) return 4;
-            if (prev === 2) return 4;
-            if (prev === 3) return 0;
-            if (prev === 4) return 1;
-            return (prev + 1) % total;
-          });
-        } else {
-          setSelectedIndex((prev) => (prev + 1) % total);
-        }
+        const cols = getColumnCount();
+        setSelectedIndex((prev) => {
+          const next = prev + cols;
+          if (next < total) return next;
+          // Wrap to top of the same column (or last item if needed)
+          const col = prev % cols;
+          return col < total ? col : 0;
+        });
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        if (total === 5) {
-          // Row 2 (3, 4) -> Row 1 (0, 1, 2)
-          setSelectedIndex((prev) => {
-            if (prev === 3) return 0;
-            if (prev === 4) return 1;
-            if (prev === 0) return 3;
-            if (prev === 1) return 4;
-            if (prev === 2) return 4;
-            return (prev - 1 + total) % total;
-          });
-        } else {
-          setSelectedIndex((prev) => (prev - 1 + total) % total);
-        }
+        const cols = getColumnCount();
+        setSelectedIndex((prev) => {
+          const next = prev - cols;
+          if (next >= 0) return next;
+          // Wrap to bottom-most row in the same column
+          const col = prev % cols;
+          const lastRowStart = Math.floor((total - 1) / cols) * cols;
+          const target = lastRowStart + col;
+          return target < total ? target : total - 1;
+        });
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (pages[selectedIndex]) {
-          onSelectPage(pages[selectedIndex]);
+        const currentIdx = selectedIndexRef.current;
+        if (pages[currentIdx]) {
+          onSelectPage(pages[currentIdx]);
           onClose();
         }
       } else if (e.key === "Escape") {
@@ -116,7 +116,7 @@ export function CommandMenu({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, selectedIndex, pages, onSelectPage, onClose]);
+  }, [isOpen, pages, onSelectPage, onClose]);
 
   const renderCard = (page: string, index: number) => {
     const Icon = PAGE_ICONS[page] || HomeIcon;
