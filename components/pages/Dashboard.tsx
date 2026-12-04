@@ -47,12 +47,12 @@ type DashboardProps = {
 };
 
 export default function Dashboard({
-  prs,
+  prs = [],
   session,
   data,
-  repos,
-  topRepos,
-  contributionData,
+  repos = [],
+  topRepos = [],
+  contributionData = [],
   notifications = [],
   commitDuration,
   setCommitDuration,
@@ -62,46 +62,61 @@ export default function Dashboard({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isCommitDropdownOpen, setIsCommitDropdownOpen] = useState(false);
 
+  const formatLocalYMD = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+
   const filteredContributionData = (() => {
     if (!contributionData || contributionData.length === 0) return [];
 
     const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    const todayStr = `${year}-${month}-${day}`;
+    const todayStr = formatLocalYMD(now);
+    const daysBack = duration === "week" ? 7 : duration === "month" ? 30 : 365;
+    const cutoff = new Date(now);
+    cutoff.setDate(cutoff.getDate() - (daysBack - 1));
+    const cutoffStr = formatLocalYMD(cutoff);
 
-    const validData = contributionData.filter(
-      (day: any) => !day.date || day.date <= todayStr,
-    );
-
-    if (duration === "week") {
-      return validData.slice(-7);
-    } else if (duration === "month") {
-      return validData.slice(-30);
-    } else {
-      return validData.slice(-365);
-    }
+    return contributionData
+      .filter(
+        (day: any) =>
+          Boolean(day?.date) &&
+          day.date >= cutoffStr &&
+          day.date <= todayStr,
+      )
+      .sort((a: any, b: any) => a.date.localeCompare(b.date));
   })();
 
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const userReposOwned = repos
-    .filter((repo) => repo.owner.login == data.login)
-    .filter((repo) => {
-      return new Date(repo.created_at) >= thirtyDaysAgo;
-    });
 
-  const newPRs = prs.filter((pr) => {
-    return new Date(pr.created_at) >= thirtyDaysAgo;
+  const activeRepoNames = new Set<string>();
+  (repos || []).forEach((repo: any) => {
+    if (repo?.pushed_at && new Date(repo.pushed_at) >= thirtyDaysAgo) {
+      activeRepoNames.add(repo.full_name || repo.name);
+    }
   });
+  (prs || []).forEach((pr: any) => {
+    const activityDate = pr?.updated_at || pr?.created_at;
+    if (activityDate && new Date(activityDate) >= thirtyDaysAgo && pr?.repository_url) {
+      const repoName = pr.repository_url.replace("https://api.github.com/repos/", "");
+      activeRepoNames.add(repoName);
+    }
+  });
+
+  const mergedPRsCount = (prs || []).filter((pr: any) => {
+    const mergedAt = pr?.pull_request?.merged_at;
+    return mergedAt && new Date(mergedAt) >= thirtyDaysAgo;
+  }).length;
 
   const stats = [
     {
       title: "Repositories Contributed To",
-      value: userReposOwned.length,
+      value: activeRepoNames.size,
       numColor: "#a1a1aa",
-      description: "Active repositories in workspace.",
+      description: "Active repositories in the past 30 days.",
     },
     {
       title: "Commits in Last 30 Days",
@@ -111,20 +126,26 @@ export default function Dashboard({
     },
     {
       title: "Pull Requests Merged",
-      value: newPRs.filter((pr: any) => pr.pull_request?.merged_at).length,
+      value: mergedPRsCount,
       numColor: "#ffffff",
-      description: "Completed and merged codebases.",
+      description: "Completed and merged in the past 30 days.",
     },
   ];
 
   // Format labels and dataset for the line chart
   const chartLabels = (filteredContributionData || []).map((day: any) => {
-    const dateObj = new Date(day.date);
-    return dateObj.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
+    const parts = String(day.date).split("-").map(Number);
+    if (parts.length === 3 && !parts.some(Number.isNaN)) {
+      const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+      return dateObj.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    }
+    const fallback = new Date(day.date);
+    return Number.isNaN(fallback.getTime())
+      ? ""
+      : fallback.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   });
 
   const chartCounts = (filteredContributionData || []).map(
@@ -185,7 +206,7 @@ export default function Dashboard({
         displayColors: false,
         callbacks: {
           title: (tooltipItems: any) => {
-            return tooltipItems[0].label;
+            return tooltipItems?.[0]?.label ?? "";
           },
           label: (tooltipItem: any) => {
             const count = tooltipItem.raw;
@@ -236,7 +257,11 @@ export default function Dashboard({
         <h1
           className={`text-3xl sm:text-5xl md:text-6xl text-white font-bold tracking-tight ${montserrat.className}`}
         >
-          Welcome, {session?.user?.name?.split(" ")[0]}.
+          Welcome,{" "}
+          {session?.user?.name?.trim()?.split(/\s+/)[0] ||
+            data?.login ||
+            "Developer"}
+          .
         </h1>
 
         <p
@@ -405,8 +430,14 @@ export default function Dashboard({
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-4">
             {topRepos.map((repo, idx) => {
-              const maxCommits = topRepos[0]?.count || 1;
-              const percentage = Math.round((repo.count / maxCommits) * 100);
+              const maxCommits = Math.max(
+                1,
+                ...topRepos.map((r: any) => r?.count || 0),
+              );
+              const percentage = Math.min(
+                100,
+                Math.round(((repo?.count || 0) / maxCommits) * 100),
+              );
               return (
                 <a
                   key={repo.fullName}
@@ -423,7 +454,7 @@ export default function Dashboard({
                       <div className="flex justify-between items-start mb-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="text-[10px] font-mono text-zinc-500 group-hover:text-zinc-300 transition-colors duration-150">
-                            0{idx + 1}
+                            {String(idx + 1).padStart(2, "0")}
                           </span>
                           <span className="text-xs font-semibold text-zinc-300 group-hover:text-white transition-colors duration-150 truncate font-mono">
                             {repo.name}
