@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { League_Spartan, Montserrat } from "next/font/google";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
@@ -119,138 +119,169 @@ export default function IssuesAndPRs({
   >("newest");
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
-  // Fetch issues & PRs from GitHub API
-  const fetchIssuesAndPRs = useCallback(async () => {
-    // Force execution into a microtask to avoid synchronous state changes during layout/rendering
-    await Promise.resolve();
+  const onLoadCompleteRef = useRef(onLoadComplete);
+  onLoadCompleteRef.current = onLoadComplete;
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const accessToken = session?.accessToken;
 
-    if (!username || !session?.accessToken) {
-      setError("Please authenticate with GitHub to load issues and PRs.");
-      setLoading(false);
-      onLoadComplete?.();
-      return;
-    }
-
-    setError(null);
-    const usernameLower = username.toLowerCase();
-    const headers = {
-      Authorization: `Bearer ${session.accessToken}`,
-      Accept: "application/vnd.github+json",
-    };
-
-    try {
-      // 1. Issues involving user
-      const issuesUrl = `https://api.github.com/search/issues?q=is:issue+involves:${username}&per_page=100`;
-      // 2. PRs involving user
-      const prsUrl = `https://api.github.com/search/issues?q=is:pr+involves:${username}&per_page=100`;
-      // 3. PRs requesting user's review
-      const reviewsUrl = `https://api.github.com/search/issues?q=is:pr+review-requested:${username}&per_page=100`;
-
-      const [issuesRes, prsRes, reviewsRes] = await Promise.all([
-        fetch(issuesUrl, { headers }),
-        fetch(prsUrl, { headers }),
-        fetch(reviewsUrl, { headers }),
-      ]);
-
-      if (!issuesRes.ok || !prsRes.ok || !reviewsRes.ok) {
+  const fetchAllSearchPages = async (
+    baseUrl: string,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ): Promise<GitHubRawItem[]> => {
+    const allItems: GitHubRawItem[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const res = await fetch(`${baseUrl}&page=${page}`, { headers, signal });
+      if (!res.ok) {
         throw new Error(
           "Failed to fetch issues and PRs. GitHub search API limit reached or token expired.",
         );
       }
+      const data = await res.json();
+      const pageItems: GitHubRawItem[] = data.items || [];
+      allItems.push(...pageItems);
+      if (pageItems.length < 100) break;
+    }
+    return allItems;
+  };
 
-      const issuesData = await issuesRes.json();
-      const prsData = await prsRes.json();
-      const reviewsData = await reviewsRes.json();
+  // Fetch issues & PRs from GitHub API
+  const fetchIssuesAndPRs = useCallback(
+    async (externalSignal?: AbortSignal) => {
+      // Force execution into a microtask to avoid synchronous state changes during layout/rendering
+      await Promise.resolve();
+      if (externalSignal?.aborted) return;
 
-      const rawIssues: GitHubRawItem[] = issuesData.items || [];
-      const rawPRs: GitHubRawItem[] = prsData.items || [];
-      const rawReviews: GitHubRawItem[] = reviewsData.items || [];
+      if (!username || !accessToken) {
+        setError("Please authenticate with GitHub to load issues and PRs.");
+        setLoading(false);
+        onLoadCompleteRef.current?.();
+        return;
+      }
 
-      // Map raw issues
-      const mappedIssues: IssueOrPR[] = rawIssues.map((item: GitHubRawItem) => {
-        const isCreated = item.user?.login?.toLowerCase() === usernameLower;
-        const isAssigned =
-          item.assignees?.some(
-            (a: GitHubUser) => a.login?.toLowerCase() === usernameLower,
-          ) || item.assignee?.login?.toLowerCase() === usernameLower;
-        return {
-          ...item,
-          isIssue: true,
-          isCreated,
-          isAssigned,
-          isMentioned: !isCreated && !isAssigned,
-          isReviewRequested: false,
-        };
-      });
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const signal = externalSignal || controller.signal;
 
-      // Map raw PRs
-      const prMap = new Map<number, IssueOrPR>();
+      setLoading(true);
+      setError(null);
+      const usernameLower = username.toLowerCase();
+      const encodedUser = encodeURIComponent(username);
+      const headers = {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/vnd.github+json",
+      };
 
-      rawPRs.forEach((item: GitHubRawItem) => {
-        const isCreated = item.user?.login?.toLowerCase() === usernameLower;
-        const isAssigned =
-          item.assignees?.some(
-            (a: GitHubUser) => a.login?.toLowerCase() === usernameLower,
-          ) || item.assignee?.login?.toLowerCase() === usernameLower;
-        prMap.set(item.id, {
-          ...item,
-          isIssue: false,
-          isCreated,
-          isAssigned,
-          isMentioned: !isCreated && !isAssigned,
-          isReviewRequested: false,
+      try {
+        // 1. Issues involving user
+        const issuesUrl = `https://api.github.com/search/issues?q=is:issue+involves:${encodedUser}&sort=updated&order=desc&per_page=100`;
+        // 2. PRs involving user
+        const prsUrl = `https://api.github.com/search/issues?q=is:pr+involves:${encodedUser}&sort=updated&order=desc&per_page=100`;
+        // 3. PRs requesting user's review
+        const reviewsUrl = `https://api.github.com/search/issues?q=is:pr+review-requested:${encodedUser}&sort=updated&order=desc&per_page=100`;
+
+        const [rawIssues, rawPRs, rawReviews] = await Promise.all([
+          fetchAllSearchPages(issuesUrl, headers, signal),
+          fetchAllSearchPages(prsUrl, headers, signal),
+          fetchAllSearchPages(reviewsUrl, headers, signal),
+        ]);
+
+        if (signal.aborted) return;
+
+        // Map raw issues
+        const mappedIssues: IssueOrPR[] = rawIssues.map((item: GitHubRawItem) => {
+          const isCreated = item.user?.login?.toLowerCase() === usernameLower;
+          const isAssigned =
+            item.assignees?.some(
+              (a: GitHubUser) => a.login?.toLowerCase() === usernameLower,
+            ) || item.assignee?.login?.toLowerCase() === usernameLower;
+          return {
+            ...item,
+            isIssue: true,
+            isCreated,
+            isAssigned,
+            isMentioned: !isCreated && !isAssigned,
+            isReviewRequested: false,
+          };
         });
-      });
 
-      // Map reviews and merge to avoid duplicates
-      rawReviews.forEach((item: GitHubRawItem) => {
-        const isCreated = item.user?.login?.toLowerCase() === usernameLower;
-        const isAssigned =
-          item.assignees?.some(
-            (a: GitHubUser) => a.login?.toLowerCase() === usernameLower,
-          ) || item.assignee?.login?.toLowerCase() === usernameLower;
+        // Map raw PRs
+        const prMap = new Map<number, IssueOrPR>();
 
-        if (prMap.has(item.id)) {
-          const existing = prMap.get(item.id)!;
-          prMap.set(item.id, {
-            ...existing,
-            isReviewRequested: true,
-          });
-        } else {
+        rawPRs.forEach((item: GitHubRawItem) => {
+          const isCreated = item.user?.login?.toLowerCase() === usernameLower;
+          const isAssigned =
+            item.assignees?.some(
+              (a: GitHubUser) => a.login?.toLowerCase() === usernameLower,
+            ) || item.assignee?.login?.toLowerCase() === usernameLower;
           prMap.set(item.id, {
             ...item,
             isIssue: false,
             isCreated,
             isAssigned,
             isMentioned: !isCreated && !isAssigned,
-            isReviewRequested: true,
+            isReviewRequested: false,
           });
-        }
-      });
+        });
 
-      const mergedPRs = Array.from(prMap.values());
-      setItems([...mappedIssues, ...mergedPRs]);
-    } catch (err: unknown) {
-      console.error(err);
-      const errMsg =
-        err instanceof Error
-          ? err.message
-          : "Something went wrong while loading issues.";
-      setError(errMsg);
-    } finally {
-      setLoading(false);
-      onLoadComplete?.();
-    }
-  }, [username, session]);
+        // Map reviews and merge to avoid duplicates
+        rawReviews.forEach((item: GitHubRawItem) => {
+          const isCreated = item.user?.login?.toLowerCase() === usernameLower;
+          const isAssigned =
+            item.assignees?.some(
+              (a: GitHubUser) => a.login?.toLowerCase() === usernameLower,
+            ) || item.assignee?.login?.toLowerCase() === usernameLower;
+
+          if (prMap.has(item.id)) {
+            const existing = prMap.get(item.id)!;
+            prMap.set(item.id, {
+              ...existing,
+              isReviewRequested: true,
+            });
+          } else {
+            prMap.set(item.id, {
+              ...item,
+              isIssue: false,
+              isCreated,
+              isAssigned,
+              isMentioned: !isCreated && !isAssigned,
+              isReviewRequested: true,
+            });
+          }
+        });
+
+        const mergedPRs = Array.from(prMap.values());
+        setItems([...mappedIssues, ...mergedPRs]);
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (signal.aborted) return;
+        console.error(err);
+        const errMsg =
+          err instanceof Error
+            ? err.message
+            : "Something went wrong while loading issues.";
+        setError(errMsg);
+      } finally {
+        if (!signal.aborted) {
+          setLoading(false);
+          onLoadCompleteRef.current?.();
+        }
+      }
+    },
+    [username, accessToken],
+  );
 
   useEffect(() => {
-    if (username && session) {
-      const timer = setTimeout(() => {
-        fetchIssuesAndPRs();
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-  }, [username, session, fetchIssuesAndPRs]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchIssuesAndPRs(controller.signal);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchIssuesAndPRs]);
 
   const handleRefresh = async () => {
     await fetchIssuesAndPRs();
@@ -332,8 +363,9 @@ export default function IssuesAndPRs({
     let result = [...items];
 
     // 1. Text Search Query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+    const trimmedSearch = searchQuery.trim();
+    if (trimmedSearch) {
+      const q = trimmedSearch.toLowerCase();
       result = result.filter(
         (item) =>
           item.title.toLowerCase().includes(q) ||
