@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { League_Spartan, Montserrat } from "next/font/google";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
@@ -70,65 +70,102 @@ export default function ReviewsAndComments({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchReviewsAndComments = useCallback(async () => {
-    await Promise.resolve();
+  const onLoadCompleteRef = useRef(onLoadComplete);
+  onLoadCompleteRef.current = onLoadComplete;
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const accessToken = session?.accessToken;
 
-    if (!username || !session?.accessToken) {
-      setError("Please authenticate with GitHub to load reviews and comments.");
-      setLoading(false);
-      onLoadComplete?.();
-      return;
-    }
-
-    setError(null);
-    const headers = {
-      Authorization: `Bearer ${session.accessToken}`,
-      Accept: "application/vnd.github+json",
-    };
-
-    try {
-      const pendingUrl = `https://api.github.com/search/issues?q=is:pr+is:open+review-requested:${username}+-reviewed-by:${username}&per_page=100`;
-      const commentedUrl = `https://api.github.com/search/issues?q=is:pr+commenter:${username}&per_page=100`;
-      const reviewedUrl = `https://api.github.com/search/issues?q=is:pr+reviewed-by:${username}&per_page=100`;
-
-      const [pendingRes, commentedRes, reviewedRes] = await Promise.all([
-        fetch(pendingUrl, { headers }),
-        fetch(commentedUrl, { headers }),
-        fetch(reviewedUrl, { headers }),
-      ]);
-
-      if (!pendingRes.ok || !commentedRes.ok || !reviewedRes.ok) {
+  const fetchAllSearchPages = async (
+    baseUrl: string,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ): Promise<PendingReviewPR[]> => {
+    const allItems: PendingReviewPR[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const res = await fetch(`${baseUrl}&page=${page}`, { headers, signal });
+      if (!res.ok) {
         throw new Error("Failed to fetch reviews and comments from GitHub.");
       }
-
-      const pendingData = await pendingRes.json();
-      const commentedData = await commentedRes.json();
-      const reviewedData = await reviewedRes.json();
-
-      setPendingPrs(pendingData.items || []);
-      setCommentedPrs(commentedData.items || []);
-      setReviewedPrs(reviewedData.items || []);
-    } catch (err: unknown) {
-      console.error(err);
-      const errMsg =
-        err instanceof Error
-          ? err.message
-          : "Something went wrong while loading reviews and comments.";
-      setError(errMsg);
-    } finally {
-      setLoading(false);
-      onLoadComplete?.();
+      const data = await res.json();
+      const pageItems: PendingReviewPR[] = data.items || [];
+      allItems.push(...pageItems);
+      if (pageItems.length < 100) break;
     }
-  }, [username, session, onLoadComplete]);
+    return allItems;
+  };
+
+  const fetchReviewsAndComments = useCallback(
+    async (externalSignal?: AbortSignal) => {
+      await Promise.resolve();
+      if (externalSignal?.aborted) return;
+
+      if (!username || !accessToken) {
+        setError(
+          "Please authenticate with GitHub to load reviews and comments.",
+        );
+        setLoading(false);
+        onLoadCompleteRef.current?.();
+        return;
+      }
+
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const signal = externalSignal || controller.signal;
+
+      setLoading(true);
+      setError(null);
+      const encodedUser = encodeURIComponent(username);
+      const headers = {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/vnd.github+json",
+      };
+
+      try {
+        const pendingUrl = `https://api.github.com/search/issues?q=is:pr+is:open+review-requested:${encodedUser}&sort=updated&order=desc&per_page=100`;
+        const commentedUrl = `https://api.github.com/search/issues?q=is:pr+commenter:${encodedUser}&sort=updated&order=desc&per_page=100`;
+        const reviewedUrl = `https://api.github.com/search/issues?q=is:pr+reviewed-by:${encodedUser}&sort=updated&order=desc&per_page=100`;
+
+        const [pendingItems, commentedItems, reviewedItems] = await Promise.all([
+          fetchAllSearchPages(pendingUrl, headers, signal),
+          fetchAllSearchPages(commentedUrl, headers, signal),
+          fetchAllSearchPages(reviewedUrl, headers, signal),
+        ]);
+
+        if (signal.aborted) return;
+
+        setPendingPrs(pendingItems);
+        setCommentedPrs(commentedItems);
+        setReviewedPrs(reviewedItems);
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (signal.aborted) return;
+        console.error(err);
+        const errMsg =
+          err instanceof Error
+            ? err.message
+            : "Something went wrong while loading reviews and comments.";
+        setError(errMsg);
+      } finally {
+        if (!signal.aborted) {
+          setLoading(false);
+          onLoadCompleteRef.current?.();
+        }
+      }
+    },
+    [username, accessToken],
+  );
 
   useEffect(() => {
-    if (username && session) {
-      const timer = setTimeout(() => {
-        fetchReviewsAndComments();
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-  }, [username, session, fetchReviewsAndComments]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchReviewsAndComments(controller.signal);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchReviewsAndComments]);
 
   const handleRefresh = async () => {
     await fetchReviewsAndComments();
