@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { League_Spartan, Montserrat } from "next/font/google";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
@@ -75,39 +75,53 @@ export default function Organizations({
   >("total");
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
 
-  const fetchOrganizationsData = useCallback(async () => {
-    await Promise.resolve();
+  const onLoadCompleteRef = useRef(onLoadComplete);
+  onLoadCompleteRef.current = onLoadComplete;
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const accessToken = session?.accessToken;
 
-    if (!username || !session?.accessToken) {
-      setError("Please authenticate with GitHub to view organizations.");
-      setLoading(false);
-      onLoadComplete?.();
-      return;
-    }
+  const fetchOrganizationsData = useCallback(
+    async (externalSignal?: AbortSignal) => {
+      await Promise.resolve();
+      if (externalSignal?.aborted) return;
 
-    setError(null);
-    const headers = {
-      Authorization: `Bearer ${session.accessToken}`,
-      "Content-Type": "application/json",
-      Accept: "application/vnd.github+json",
-    };
+      if (!username || !accessToken) {
+        setError("Please authenticate with GitHub to view organizations.");
+        setLoading(false);
+        onLoadCompleteRef.current?.();
+        return;
+      }
 
-    try {
-      const now = new Date();
-      const oneYearAgo = new Date(now);
-      oneYearAgo.setDate(oneYearAgo.getDate() - 365);
-      const fromISO = oneYearAgo.toISOString();
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const signal = externalSignal || controller.signal;
 
-      const tomorrow = new Date(now);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const toISO = tomorrow.toISOString();
+      setLoading(true);
+      setError(null);
+      const headers = {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        Accept: "application/vnd.github+json",
+      };
 
-      // 1. GraphQL Query for Orgs & Contributions Collection
-      const graphqlQuery = {
-        query: `
+      try {
+        const now = new Date();
+        const oneYearAgo = new Date(now);
+        oneYearAgo.setDate(oneYearAgo.getDate() - 365);
+        const fromISO = oneYearAgo.toISOString();
+        const toISO = now.toISOString();
+
+        // 1. GraphQL Query for Orgs & Contributions Collection
+        const graphqlQuery = {
+          query: `
           query userOrgsAndContributions($LOGIN: String!, $FROM: DateTime!, $TO: DateTime!) {
             user(login: $LOGIN) {
               organizations(first: 100) {
+                pageInfo {
+                  hasNextPage
+                  endCursor
+                }
                 nodes {
                   login
                   name
@@ -171,51 +185,113 @@ export default function Organizations({
             }
           }
         `,
-        variables: {
-          LOGIN: username,
-          FROM: fromISO,
-          TO: toISO,
-        },
-      };
-
-      // 2. REST Search API for commenter activity in the past year
-      const restSearchUrl = `https://api.github.com/search/issues?q=commenter:${username}+updated:>=${fromISO.split("T")[0]}&per_page=100`;
-
-      const [graphqlRes, restRes] = await Promise.all([
-        fetch("https://api.github.com/graphql", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${session.accessToken}`,
-            "Content-Type": "application/json",
+          variables: {
+            LOGIN: username,
+            FROM: fromISO,
+            TO: toISO,
           },
-          body: JSON.stringify(graphqlQuery),
-        }),
-        fetch(restSearchUrl, { headers }),
-      ]);
+        };
 
-      if (!graphqlRes.ok) {
-        throw new Error(
-          "Failed to fetch contribution details from GitHub GraphQL API.",
-        );
-      }
-      if (!restRes.ok) {
-        throw new Error(
-          "Failed to fetch comment activity from GitHub Search API.",
-        );
-      }
+        // 2. REST Search API for commenter activity in the past year (paginated up to 3 pages)
+        const encodedUser = encodeURIComponent(username);
+        const restSearchBase = `https://api.github.com/search/issues?q=commenter:${encodedUser}+updated:>=${fromISO.split("T")[0]}&per_page=100`;
 
-      const graphqlData = await graphqlRes.json();
-      if (graphqlData.errors) {
-        throw new Error(
-          graphqlData.errors[0]?.message || "GraphQL error occurred.",
-        );
-      }
+        const fetchAllComments = async () => {
+          const allItems: any[] = [];
+          for (let page = 1; page <= 3; page++) {
+            const res = await fetch(`${restSearchBase}&page=${page}`, {
+              headers,
+              signal,
+            });
+            if (!res.ok) {
+              throw new Error(
+                "Failed to fetch comment activity from GitHub Search API.",
+              );
+            }
+            const data = await res.json();
+            const items = data.items || [];
+            allItems.push(...items);
+            if (items.length < 100) break;
+          }
+          return allItems;
+        };
 
-      const restData = await restRes.json();
+        const [graphqlRes, commentedItems] = await Promise.all([
+          fetch("https://api.github.com/graphql", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(graphqlQuery),
+            signal,
+          }),
+          fetchAllComments(),
+        ]);
 
-      const userOrgs = graphqlData.data?.user?.organizations?.nodes || [];
-      const collections = graphqlData.data?.user?.contributionsCollection || {};
-      const commentedItems = restData.items || [];
+        if (signal.aborted) return;
+
+        if (!graphqlRes.ok) {
+          throw new Error(
+            "Failed to fetch contribution details from GitHub GraphQL API.",
+          );
+        }
+
+        const graphqlData = await graphqlRes.json();
+        if (graphqlData.errors) {
+          throw new Error(
+            graphqlData.errors[0]?.message || "GraphQL error occurred.",
+          );
+        }
+
+        const userOrgs: any[] = [
+          ...(graphqlData.data?.user?.organizations?.nodes || []),
+        ];
+        let orgPageInfo = graphqlData.data?.user?.organizations?.pageInfo;
+        while (orgPageInfo?.hasNextPage && orgPageInfo?.endCursor) {
+          const nextOrgRes = await fetch("https://api.github.com/graphql", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              query: `
+                query userOrgsPage($LOGIN: String!, $CURSOR: String!) {
+                  user(login: $LOGIN) {
+                    organizations(first: 100, after: $CURSOR) {
+                      pageInfo {
+                        hasNextPage
+                        endCursor
+                      }
+                      nodes {
+                        login
+                        name
+                        avatarUrl
+                      }
+                    }
+                  }
+                }
+              `,
+              variables: {
+                LOGIN: username,
+                CURSOR: orgPageInfo.endCursor,
+              },
+            }),
+            signal,
+          });
+          if (!nextOrgRes.ok) break;
+          const nextOrgJson = await nextOrgRes.json();
+          const nextNodes =
+            nextOrgJson.data?.user?.organizations?.nodes || [];
+          userOrgs.push(...nextNodes);
+          orgPageInfo = nextOrgJson.data?.user?.organizations?.pageInfo;
+        }
+
+        if (signal.aborted) return;
+
+        const collections =
+          graphqlData.data?.user?.contributionsCollection || {};
 
       // Map of organization login (lowercase) to organization statistics
       const orgsMap = new Map<
@@ -346,6 +422,8 @@ export default function Organizations({
 
       setOrgs(finalOrgsList);
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (signal.aborted) return;
       console.error(err);
       const errMsg =
         err instanceof Error
@@ -353,19 +431,23 @@ export default function Organizations({
           : "Something went wrong while loading organizations.";
       setError(errMsg);
     } finally {
-      setLoading(false);
-      onLoadComplete?.();
+      if (!signal.aborted) {
+        setLoading(false);
+        onLoadCompleteRef.current?.();
+      }
     }
-  }, [username, session]);
+  }, [username, accessToken]);
 
   useEffect(() => {
-    if (username && session) {
-      const timer = setTimeout(() => {
-        fetchOrganizationsData();
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-  }, [username, session, fetchOrganizationsData]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchOrganizationsData(controller.signal);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [fetchOrganizationsData]);
 
   const handleRefresh = async () => {
     await fetchOrganizationsData();
