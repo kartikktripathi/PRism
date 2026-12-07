@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   GitPullRequestIcon,
   IssueOpenedIcon,
@@ -64,8 +64,8 @@ function getPastMonths(count: number = 6) {
     const year = d.getFullYear();
     const month = d.getMonth();
 
-    const from = new Date(Date.UTC(year, month, 1, 0, 0, 0));
-    const to = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59));
+    const from = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0));
+    const to = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));
 
     const label = d.toLocaleDateString("en-US", {
       month: "long",
@@ -261,7 +261,7 @@ function calculateTimeStats(
   };
 
   const maxVal = Math.max(day, afternoon, evening, night);
-  let persona = "Nocturnal Developer";
+  let persona = "Silent Achiever";
   if (total > 0) {
     if (maxVal === day) {
       persona = "Early-Bird Engineer";
@@ -272,8 +272,6 @@ function calculateTimeStats(
     } else if (maxVal === night) {
       persona = "Nocturnal Developer";
     }
-  } else {
-    persona = "Nocturnal Developer";
   }
 
   return {
@@ -287,52 +285,52 @@ function calculateTimeStats(
 }
 
 async function fetchMonthTimeStats(
-  monthLabel: string,
+  monthMeta: { label: string; from: string; to: string },
   username: string,
   token: string,
-): Promise<TimeStats> {
-  const monthMeta = getPastMonths(6).find((m) => m.label === monthLabel);
-  if (!monthMeta) {
-    return {
-      day: 0,
-      afternoon: 0,
-      evening: 0,
-      night: 0,
-      percentages: { day: 0, afternoon: 0, evening: 0, night: 0 },
-      persona: "Nocturnal Developer",
-    };
-  }
-
+  signal?: AbortSignal,
+): Promise<{ stats: TimeStats; hadError: boolean }> {
   const fromStr = monthMeta.from.substring(0, 10);
   const toStr = monthMeta.to.substring(0, 10);
+  const encodedUser = encodeURIComponent(username);
 
   const headers = {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
   };
 
-  const commitUrl = `https://api.github.com/search/commits?q=author:${username}+committer-date:${fromStr}..${toStr}&per_page=100`;
-  const issueUrl = `https://api.github.com/search/issues?q=author:${username}+created:${fromStr}..${toStr}&per_page=100`;
+  const commitUrl = `https://api.github.com/search/commits?q=author:${encodedUser}+committer-date:${fromStr}..${toStr}&per_page=100`;
+  const issueUrl = `https://api.github.com/search/issues?q=author:${encodedUser}+created:${fromStr}..${toStr}&per_page=100`;
 
   try {
     const [commitRes, issueRes] = await Promise.all([
-      fetch(commitUrl, { headers }),
-      fetch(issueUrl, { headers }),
+      fetch(commitUrl, { headers, signal }),
+      fetch(issueUrl, { headers, signal }),
     ]);
 
+    const hadError = !commitRes.ok || !issueRes.ok;
     const commitData = commitRes.ok ? await commitRes.json() : { items: [] };
     const issueData = issueRes.ok ? await issueRes.json() : { items: [] };
 
-    return calculateTimeStats(commitData.items, issueData.items);
-  } catch (err) {
-    console.error(`Error fetching time stats for ${monthLabel}:`, err);
     return {
-      day: 0,
-      afternoon: 0,
-      evening: 0,
-      night: 0,
-      percentages: { day: 0, afternoon: 0, evening: 0, night: 0 },
-      persona: "Nocturnal Developer",
+      stats: calculateTimeStats(commitData.items, issueData.items),
+      hadError,
+    };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    console.error(`Error fetching time stats for ${monthMeta.label}:`, err);
+    return {
+      stats: {
+        day: 0,
+        afternoon: 0,
+        evening: 0,
+        night: 0,
+        percentages: { day: 0, afternoon: 0, evening: 0, night: 0 },
+        persona: "Silent Achiever",
+      },
+      hadError: true,
     };
   }
 }
@@ -691,27 +689,37 @@ export default function GitWrapped({
     );
   }, [stats]);
 
+  const onLoadCompleteRef = useRef(onLoadComplete);
+  onLoadCompleteRef.current = onLoadComplete;
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const fetchMonthlyStats = useCallback(
-    async (bustCache = false) => {
-      if (!username || !session?.accessToken) {
+    async (bustCache = false, externalSignal?: AbortSignal) => {
+      if (!username || !token) {
         setError("Please authenticate with GitHub to load your GitStats.");
         setLoading(false);
-        onLoadComplete?.();
+        onLoadCompleteRef.current?.();
         return;
       }
 
       // If the cache is warm and we're not forcing a refresh, restore state and skip fetch.
       if (!bustCache) {
-        const cached = readCache(session.accessToken);
+        const cached = readCache(token);
         if (cached) {
           setStats(cached.stats);
           setMonthlyTimeStats(cached.monthlyTimeStats);
           setLoading(false);
-          onLoadComplete?.();
+          onLoadCompleteRef.current?.();
           return;
         }
       }
 
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const signal = externalSignal || controller.signal;
+
+      setLoading(true);
       setError(null);
       try {
         const months = getPastMonths(6);
@@ -770,7 +778,7 @@ export default function GitWrapped({
         const res = await fetch("https://api.github.com/graphql", {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${session.accessToken}`,
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -779,7 +787,10 @@ export default function GitWrapped({
               LOGIN: username,
             },
           }),
+          signal,
         });
+
+        if (signal.aborted) return;
 
         if (!res.ok) {
           throw new Error(`GraphQL request failed: ${res.statusText}`);
@@ -867,11 +878,26 @@ export default function GitWrapped({
             }
           });
 
+          const uniqueReposSet = new Set<string>();
+          (monthData?.commitContributionsByRepository || []).forEach(
+            (repoEntry: any) => {
+              if (repoEntry.repository?.nameWithOwner) {
+                uniqueReposSet.add(repoEntry.repository.nameWithOwner);
+              }
+            },
+          );
+          (monthData?.pullRequestReviewContributionsByRepository || []).forEach(
+            (repoEntry: any) => {
+              if (repoEntry.repository?.nameWithOwner) {
+                uniqueReposSet.add(repoEntry.repository.nameWithOwner);
+              }
+            },
+          );
+
           return {
             month: m.label,
             commits: monthData?.totalCommitContributions || 0,
-            repositories:
-              monthData?.commitContributionsByRepository?.length || 0,
+            repositories: uniqueReposSet.size,
             pullRequests: monthData?.totalPullRequestContributions || 0,
             issues: monthData?.totalIssueContributions || 0,
             reviews: monthData?.totalPullRequestReviewContributions || 0,
@@ -881,37 +907,45 @@ export default function GitWrapped({
           };
         });
 
-        // Concurrently fetch time stats for ALL months before opening the page.
-        // Every month goes through the real API; loader stays until ALL resolve.
+        // Batch time-stats fetches (2 months per batch) to avoid Search API secondary rate limits.
         const fetchedTimeStats: Record<string, TimeStats> = {};
-        if (session?.accessToken) {
-          const results = await Promise.all(
-            parsedStats.map(async (st) => {
-              const tStats = await fetchMonthTimeStats(
-                st.month,
+        let anyTimeStatsFailed = false;
+        for (let i = 0; i < months.length; i += 2) {
+          if (signal.aborted) return;
+          const batch = months.slice(i, i + 2);
+          const batchResults = await Promise.all(
+            batch.map(async (m) => {
+              const { stats: tStats, hadError } = await fetchMonthTimeStats(
+                m,
                 username,
-                session.accessToken!,
+                token,
+                signal,
               );
-              return { month: st.month, tStats };
+              return { month: m.label, tStats, hadError };
             }),
           );
-          results.forEach(({ month, tStats }) => {
+          batchResults.forEach(({ month, tStats, hadError }) => {
             fetchedTimeStats[month] = tStats;
+            if (hadError) anyTimeStatsFailed = true;
           });
         }
+
+        if (signal.aborted) return;
 
         // Simultaneously commit all stats & personas to React state and cache.
         setStats(parsedStats);
         setMonthlyTimeStats(fetchedTimeStats);
 
-        // Persist to sessionStorage so re-visits (and browser refreshes) are instant.
-        if (session?.accessToken) {
-          writeCache(session.accessToken, {
+        // Only persist to sessionStorage if all Search API requests succeeded.
+        if (!anyTimeStatsFailed) {
+          writeCache(token, {
             stats: parsedStats,
             monthlyTimeStats: fetchedTimeStats,
           });
         }
       } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (signal.aborted) return;
         console.error("Error fetching monthly stats:", err);
         const errMsg =
           err instanceof Error
@@ -919,28 +953,25 @@ export default function GitWrapped({
             : "Something went wrong while loading GitStats.";
         setError(errMsg);
       } finally {
-        setLoading(false);
-        onLoadComplete?.();
+        if (!signal.aborted) {
+          setLoading(false);
+          onLoadCompleteRef.current?.();
+        }
       }
     },
-    [username, session, onLoadComplete],
+    [username, token],
   );
 
   useEffect(() => {
-    let isMounted = true;
-    if (username && session?.accessToken) {
-      void (async () => {
-        await Promise.resolve();
-        if (isMounted) {
-          // Pass bustCache=false — will skip fetching if cache is warm.
-          await fetchMonthlyStats(false);
-        }
-      })();
-    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchMonthlyStats(false, controller.signal);
+    }, 0);
     return () => {
-      isMounted = false;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [username, session?.accessToken, fetchMonthlyStats]);
+  }, [fetchMonthlyStats]);
 
   const handleRefresh = async () => {
     // Bust the sessionStorage cache so we truly re-fetch everything.
