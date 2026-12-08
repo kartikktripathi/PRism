@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import { ReactLenis, type LenisRef } from "lenis/react";
 import { LiquidOcean } from "@/components/ui/liquid-ocean";
@@ -42,50 +42,59 @@ const TABS = [
   "GitStats",
 ] as const;
 
+const MAX_RETRIES = 4;
+
+class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function formatLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function calculateStreak(contributions: { count: number; date: string }[]) {
   if (!contributions || contributions.length === 0) return 0;
 
-  const sorted = [...contributions].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-  );
+  const countsByDate = new Map<string, number>();
+  for (const entry of contributions) {
+    if (entry.date) {
+      countsByDate.set(
+        entry.date,
+        Math.max(countsByDate.get(entry.date) ?? 0, entry.count),
+      );
+    }
+  }
 
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  const todayStr = `${year}-${month}-${day}`;
-  const utcTodayStr = now.toISOString().split("T")[0];
+  const cursor = new Date();
+  cursor.setHours(12, 0, 0, 0);
+  const todayStr = formatLocalDate(cursor);
 
-  const yesterday = new Date(now);
+  const yesterday = new Date(cursor);
   yesterday.setDate(yesterday.getDate() - 1);
-  const yYear = yesterday.getFullYear();
-  const yMonth = String(yesterday.getMonth() + 1).padStart(2, "0");
-  const yDay = String(yesterday.getDate()).padStart(2, "0");
-  const yesterdayStr = `${yYear}-${yMonth}-${yDay}`;
-  const utcYesterdayStr = yesterday.toISOString().split("T")[0];
+  const yesterdayStr = formatLocalDate(yesterday);
 
-  const todayEntry = sorted.find(
-    (c) => c.date === todayStr || c.date === utcTodayStr,
-  );
-  const yesterdayEntry = sorted.find(
-    (c) => c.date === yesterdayStr || c.date === utcYesterdayStr,
-  );
-
-  let activeIndex = -1;
-
-  if (todayEntry && todayEntry.count > 0) {
-    activeIndex = sorted.indexOf(todayEntry);
-  } else if (yesterdayEntry && yesterdayEntry.count > 0) {
-    activeIndex = sorted.indexOf(yesterdayEntry);
+  if ((countsByDate.get(todayStr) ?? 0) > 0) {
+    // start from today
+  } else if ((countsByDate.get(yesterdayStr) ?? 0) > 0) {
+    cursor.setDate(cursor.getDate() - 1);
   } else {
     return 0;
   }
 
   let streak = 0;
-  let i = activeIndex;
-  while (i < sorted.length && sorted[i].count > 0) {
+  while (true) {
+    const dateStr = formatLocalDate(cursor);
+    const count = countsByDate.get(dateStr) ?? 0;
+    if (count <= 0) break;
     streak++;
-    i++;
+    cursor.setDate(cursor.getDate() - 1);
   }
 
   return streak;
@@ -148,8 +157,37 @@ export default function Home() {
   const [selectedTab, setSelectedTab] = useState<string>("Dashboard");
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
 
+  const retryTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const isTabRestoredRef = useRef(false);
+  const sessionTokenRef = useRef<string | undefined>(session?.accessToken);
+  const usernameRef = useRef<string | null>(username);
+  const commitDurationRef = useRef<"week" | "month" | "year">(commitDuration);
+  const selectedTabRef = useRef<string>(selectedTab);
+
+  sessionTokenRef.current = session?.accessToken;
+  usernameRef.current = username;
+  commitDurationRef.current = commitDuration;
+  selectedTabRef.current = selectedTab;
+
+  const clearRetryTimer = useCallback((key: string) => {
+    if (retryTimersRef.current[key]) {
+      clearTimeout(retryTimersRef.current[key]);
+      delete retryTimersRef.current[key];
+    }
+  }, []);
+
+  const clearAllRetries = useCallback(() => {
+    Object.values(retryTimersRef.current).forEach(clearTimeout);
+    retryTimersRef.current = {};
+  }, []);
+
+  useEffect(() => {
+    return () => clearAllRetries();
+  }, [clearAllRetries]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!session || isSessionChecking) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsCommandMenuOpen((prev) => !prev);
@@ -158,7 +196,7 @@ export default function Home() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [session, isSessionChecking]);
   const [isTabLoading, setIsTabLoading] = useState<boolean>(false);
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
 
@@ -177,9 +215,11 @@ export default function Home() {
         sessionStorage.setItem("prism_selected_tab", "Dashboard");
       }
     } catch {}
+    isTabRestoredRef.current = true;
   }, []);
 
   useEffect(() => {
+    if (!isTabRestoredRef.current) return;
     try {
       if (selectedTab && (TABS as readonly string[]).includes(selectedTab)) {
         sessionStorage.setItem("prism_selected_tab", selectedTab);
@@ -225,6 +265,7 @@ export default function Home() {
   });
 
   function handleTabChange(tab: string) {
+    if (tab === selectedTab) return;
     try {
       sessionStorage.setItem("prism_selected_tab", tab);
     } catch {}
@@ -236,12 +277,37 @@ export default function Home() {
     setSelectedTab(tab);
   }
 
+  const handleIssuesLoadComplete = useCallback(() => {
+    if (selectedTabRef.current === "Issues & PRs") {
+      setIsTabLoading(false);
+    }
+  }, []);
+
+  const handleReviewsLoadComplete = useCallback(() => {
+    if (selectedTabRef.current === "Reviews & Comments") {
+      setIsTabLoading(false);
+    }
+  }, []);
+
+  const handleOrgsLoadComplete = useCallback(() => {
+    if (selectedTabRef.current === "Organizations") {
+      setIsTabLoading(false);
+    }
+  }, []);
+
+  const handleGitStatsLoadComplete = useCallback(() => {
+    if (selectedTabRef.current === "GitStats") {
+      setIsTabLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (session) {
       if (loadStates.user.status === "idle") {
-        fetchUserWithRetry();
+        fetchUserWithRetry(0);
       }
     } else {
+      clearAllRetries();
       setLoadStates({
         user: { status: "idle", errorCount: 0 },
         repos: { status: "idle", errorCount: 0 },
@@ -252,25 +318,50 @@ export default function Home() {
       });
       setUsername(null);
       setGithubUser(null);
+      setPrs([]);
+      setUserRepos([]);
+      setTopRepos([]);
+      setCommitsCount30Days(0);
+      setContributionData([]);
+      setStreak(0);
+      setNotifications([]);
+      setCommitDuration("week");
+      setSelectedTab("Dashboard");
+      setIsCommandMenuOpen(false);
+      setIsTabLoading(false);
       setInitialLoadComplete(false);
     }
+
+    if (session || isSessionChecking) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.key === "Enter") {
         signIn("github");
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [session]);
+  }, [session, isSessionChecking, clearAllRetries]);
 
   useEffect(() => {
     if (username) {
-      if (loadStates.repos.status === "idle") fetchReposWithRetry();
-      if (loadStates.prs.status === "idle") fetchPRsWithRetry();
+      if (loadStates.repos.status === "idle") fetchReposWithRetry(0);
+      if (loadStates.prs.status === "idle") fetchPRsWithRetry(0);
       if (loadStates.contributions.status === "idle")
-        fetchContributionCalendarWithRetry();
+        fetchContributionCalendarWithRetry(0);
       if (loadStates.notifications.status === "idle")
-        fetchNotificationsWithRetry();
+        fetchNotificationsWithRetry(0);
     }
   }, [
     username,
@@ -282,32 +373,61 @@ export default function Home() {
 
   useEffect(() => {
     if (username) {
-      fetchRecentCommitsWithRetry();
+      fetchRecentCommitsWithRetry(0, commitDuration);
     }
   }, [username, commitDuration]);
 
   useEffect(() => {
+    const isTerminal = (s: { status: string; errorCount: number }) =>
+      s.status === "success" ||
+      (s.status === "error" && s.errorCount >= MAX_RETRIES);
     if (
       loadStates.user.status === "success" &&
-      loadStates.repos.status === "success" &&
-      loadStates.prs.status === "success" &&
-      loadStates.topRepos.status === "success" &&
-      loadStates.contributions.status === "success" &&
-      loadStates.notifications.status === "success"
+      isTerminal(loadStates.repos) &&
+      isTerminal(loadStates.prs) &&
+      isTerminal(loadStates.topRepos) &&
+      isTerminal(loadStates.contributions) &&
+      isTerminal(loadStates.notifications)
     ) {
       setInitialLoadComplete(true);
     }
   }, [
     loadStates.user.status,
+    loadStates.user.errorCount,
     loadStates.repos.status,
+    loadStates.repos.errorCount,
     loadStates.prs.status,
+    loadStates.prs.errorCount,
     loadStates.topRepos.status,
+    loadStates.topRepos.errorCount,
     loadStates.contributions.status,
+    loadStates.contributions.errorCount,
     loadStates.notifications.status,
+    loadStates.notifications.errorCount,
   ]);
 
-  async function fetchUserWithRetry() {
-    if (!session?.accessToken) return;
+  function isRetryableError(err: unknown): boolean {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
+      return false;
+    }
+    return true;
+  }
+
+  function scheduleRetry(key: string, retryCount: number, fn: () => void) {
+    clearRetryTimer(key);
+    if (retryCount >= MAX_RETRIES) return;
+    const delay = 3000 * Math.pow(2, retryCount);
+    retryTimersRef.current[key] = setTimeout(() => {
+      delete retryTimersRef.current[key];
+      if (!sessionTokenRef.current) return;
+      fn();
+    }, delay);
+  }
+
+  async function fetchUserWithRetry(retryCount = 0) {
+    const token = sessionTokenRef.current;
+    if (!token) return;
+    clearRetryTimer("user");
     setLoadStates((prev) => ({
       ...prev,
       user: { ...prev.user, status: "loading" },
@@ -315,13 +435,14 @@ export default function Home() {
     try {
       const res = await fetch("https://api.github.com/user", {
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
         },
       });
       if (!res.ok) {
-        throw new Error(`Failed to fetch user: ${res.status}`);
+        throw new ApiError(`Failed to fetch user: ${res.status}`, res.status);
       }
       const data = await res.json();
+      if (!sessionTokenRef.current) return;
       setGithubUser(data);
       setUsername(data.login);
       setLoadStates((prev) => ({
@@ -329,101 +450,137 @@ export default function Home() {
         user: { status: "success", errorCount: 0 },
       }));
     } catch (err) {
-      console.error("fetchUser failed, retrying in 3s...", err);
+      console.error("fetchUser failed:", err);
+      const nextRetry = isRetryableError(err) ? retryCount + 1 : MAX_RETRIES;
       setLoadStates((prev) => ({
         ...prev,
-        user: { status: "error", errorCount: prev.user.errorCount + 1 },
+        user: { status: "error", errorCount: nextRetry },
       }));
-      setTimeout(fetchUserWithRetry, 3000);
+      if (isRetryableError(err)) {
+        scheduleRetry("user", retryCount, () => fetchUserWithRetry(retryCount + 1));
+      }
     }
   }
 
-  async function fetchReposWithRetry() {
-    if (!session?.accessToken) return;
+  async function fetchReposWithRetry(retryCount = 0) {
+    const token = sessionTokenRef.current;
+    if (!token) return;
+    clearRetryTimer("repos");
     setLoadStates((prev) => ({
       ...prev,
       repos: { ...prev.repos, status: "loading" },
     }));
     try {
-      const res = await fetch(
-        "https://api.github.com/user/repos?per_page=100&type=all",
-        {
-          headers: {
-            Authorization: `Bearer ${session.accessToken}`,
+      const allRepos: any[] = [];
+      let page = 1;
+      while (page <= 10) {
+        const res = await fetch(
+          `https://api.github.com/user/repos?per_page=100&type=all&page=${page}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
           },
-        },
-      );
-      if (!res.ok) {
-        throw new Error(`Failed to fetch repos: ${res.status}`);
+        );
+        if (!res.ok) {
+          throw new ApiError(`Failed to fetch repos: ${res.status}`, res.status);
+        }
+        const data = await res.json();
+        if (!Array.isArray(data)) {
+          throw new Error("Expected array for repos");
+        }
+        allRepos.push(...data);
+        if (data.length < 100) break;
+        page++;
       }
-      const data = await res.json();
-      if (!Array.isArray(data)) {
-        throw new Error("Expected array for repos");
-      }
-      setUserRepos(data);
+      if (!sessionTokenRef.current) return;
+      setUserRepos(allRepos);
       setLoadStates((prev) => ({
         ...prev,
         repos: { status: "success", errorCount: 0 },
       }));
     } catch (err) {
-      console.error("fetchRepos failed, retrying in 3s...", err);
+      console.error("fetchRepos failed:", err);
+      const nextRetry = isRetryableError(err) ? retryCount + 1 : MAX_RETRIES;
       setLoadStates((prev) => ({
         ...prev,
-        repos: { status: "error", errorCount: prev.repos.errorCount + 1 },
+        repos: { status: "error", errorCount: nextRetry },
       }));
-      setTimeout(fetchReposWithRetry, 3000);
+      if (isRetryableError(err)) {
+        scheduleRetry("repos", retryCount, () => fetchReposWithRetry(retryCount + 1));
+      }
     }
   }
 
-  async function fetchPRsWithRetry() {
-    if (!username || !session?.accessToken) return;
+  async function fetchPRsWithRetry(retryCount = 0) {
+    const token = sessionTokenRef.current;
+    const currentUsername = usernameRef.current;
+    if (!currentUsername || !token) return;
+    clearRetryTimer("prs");
     setLoadStates((prev) => ({
       ...prev,
       prs: { ...prev.prs, status: "loading" },
     }));
     try {
-      const res = await fetch(
-        `https://api.github.com/search/issues?q=is:pr+author:${username}`,
-        {
-          headers: {
-            Authorization: `Bearer ${session.accessToken}`,
+      const allPRs: any[] = [];
+      const encodedUser = encodeURIComponent(currentUsername);
+      let page = 1;
+      while (page <= 5) {
+        const res = await fetch(
+          `https://api.github.com/search/issues?q=is:pr+author:${encodedUser}&sort=created&order=desc&per_page=100&page=${page}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
           },
-        },
-      );
-      if (!res.ok) {
-        throw new Error(`Failed to fetch PRs: ${res.status}`);
+        );
+        if (!res.ok) {
+          throw new ApiError(`Failed to fetch PRs: ${res.status}`, res.status);
+        }
+        const data = await res.json();
+        const items = Array.isArray(data.items) ? data.items : [];
+        allPRs.push(...items);
+        if (items.length < 100) break;
+        page++;
       }
-      const data = await res.json();
-      setPrs(data.items || []);
+      if (!sessionTokenRef.current) return;
+      setPrs(allPRs);
       setLoadStates((prev) => ({
         ...prev,
         prs: { status: "success", errorCount: 0 },
       }));
     } catch (err) {
-      console.error("fetchPRs failed, retrying in 3s...", err);
+      console.error("fetchPRs failed:", err);
+      const nextRetry = isRetryableError(err) ? retryCount + 1 : MAX_RETRIES;
       setLoadStates((prev) => ({
         ...prev,
-        prs: { status: "error", errorCount: prev.prs.errorCount + 1 },
+        prs: { status: "error", errorCount: nextRetry },
       }));
-      setTimeout(fetchPRsWithRetry, 3000);
+      if (isRetryableError(err)) {
+        scheduleRetry("prs", retryCount, () => fetchPRsWithRetry(retryCount + 1));
+      }
     }
   }
 
-  async function fetchRecentCommitsWithRetry() {
-    if (!username || !session?.accessToken) return;
+  async function fetchRecentCommitsWithRetry(
+    retryCount = 0,
+    targetDuration: "week" | "month" | "year" = commitDurationRef.current,
+  ) {
+    const token = sessionTokenRef.current;
+    const currentUsername = usernameRef.current;
+    if (!currentUsername || !token) return;
+    clearRetryTimer("topRepos");
     setLoadStates((prev) => ({
       ...prev,
       topRepos: { ...prev.topRepos, status: "loading" },
     }));
     try {
       const now = new Date();
-      const tomorrow = new Date(now);
-      tomorrow.setDate(tomorrow.getDate() + 1);
 
       let daysAgo = 7;
-      if (commitDuration === "month") {
+      if (targetDuration === "month") {
         daysAgo = 30;
-      } else if (commitDuration === "year") {
+      } else if (targetDuration === "year") {
         daysAgo = 365;
       }
 
@@ -436,7 +593,7 @@ export default function Home() {
       const res = await fetch("https://api.github.com/graphql", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -462,16 +619,19 @@ export default function Home() {
             }
           `,
           variables: {
-            LOGIN: username,
+            LOGIN: currentUsername,
             FROM: sinceDate.toISOString(),
-            TO: tomorrow.toISOString(),
+            TO: now.toISOString(),
             FROM_30: thirtyDaysAgo.toISOString(),
           },
         }),
       });
 
       if (!res.ok) {
-        throw new Error(`GraphQL request failed: ${res.statusText}`);
+        throw new ApiError(
+          `GraphQL request failed: ${res.statusText}`,
+          res.status,
+        );
       }
 
       const json = await res.json();
@@ -479,7 +639,9 @@ export default function Home() {
         throw new Error(JSON.stringify(json.errors));
       }
 
-      console.log("GraphQL Response json.data:", json.data);
+      if (!sessionTokenRef.current || commitDurationRef.current !== targetDuration) {
+        return;
+      }
 
       const totalCommits30Days =
         json.data?.user?.contributions30Days?.totalCommitContributions || 0;
@@ -505,20 +667,26 @@ export default function Home() {
         topRepos: { status: "success", errorCount: 0 },
       }));
     } catch (error) {
-      console.error(
-        "Error fetching top repos from GraphQL, retrying in 3s...",
-        error,
-      );
+      console.error("Error fetching top repos from GraphQL:", error);
+      const nextRetry = isRetryableError(error) ? retryCount + 1 : MAX_RETRIES;
       setLoadStates((prev) => ({
         ...prev,
-        topRepos: { status: "error", errorCount: prev.topRepos.errorCount + 1 },
+        topRepos: { status: "error", errorCount: nextRetry },
       }));
-      setTimeout(fetchRecentCommitsWithRetry, 3000);
+      if (isRetryableError(error)) {
+        scheduleRetry("topRepos", retryCount, () => {
+          if (commitDurationRef.current !== targetDuration) return;
+          fetchRecentCommitsWithRetry(retryCount + 1, targetDuration);
+        });
+      }
     }
   }
 
-  async function fetchContributionCalendarWithRetry() {
-    if (!username || !session?.accessToken) return;
+  async function fetchContributionCalendarWithRetry(retryCount = 0) {
+    const token = sessionTokenRef.current;
+    const currentUsername = usernameRef.current;
+    if (!currentUsername || !token) return;
+    clearRetryTimer("contributions");
     setLoadStates((prev) => ({
       ...prev,
       contributions: { ...prev.contributions, status: "loading" },
@@ -526,14 +694,15 @@ export default function Home() {
     try {
       const now = new Date();
 
-      const tomorrow = new Date(now);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-
       const oneYearAgo = new Date(now);
       oneYearAgo.setDate(oneYearAgo.getDate() - 365);
 
+      const oneYearAgoEnd = new Date(oneYearAgo.getTime() - 1);
+
       const twoYearsAgo = new Date(now);
       twoYearsAgo.setDate(twoYearsAgo.getDate() - 730);
+
+      const twoYearsAgoEnd = new Date(twoYearsAgo.getTime() - 1);
 
       const threeYearsAgo = new Date(now);
       threeYearsAgo.setDate(threeYearsAgo.getDate() - 1095);
@@ -542,7 +711,7 @@ export default function Home() {
         return fetch("https://api.github.com/graphql", {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${session?.accessToken}`,
+            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -563,14 +732,17 @@ export default function Home() {
               }
             `,
             variables: {
-              LOGIN: username,
+              LOGIN: currentUsername,
               FROM: from.toISOString(),
               TO: to.toISOString(),
             },
           }),
         }).then(async (res) => {
           if (!res.ok) {
-            throw new Error(`GraphQL request failed: ${res.statusText}`);
+            throw new ApiError(
+              `GraphQL request failed: ${res.statusText}`,
+              res.status,
+            );
           }
           const json = await res.json();
           if (json.errors) {
@@ -581,10 +753,12 @@ export default function Home() {
       };
 
       const [y1, y2, y3] = await Promise.all([
-        fetchYear(oneYearAgo, tomorrow),
-        fetchYear(twoYearsAgo, oneYearAgo),
-        fetchYear(threeYearsAgo, twoYearsAgo),
+        fetchYear(oneYearAgo, now),
+        fetchYear(twoYearsAgo, oneYearAgoEnd),
+        fetchYear(threeYearsAgo, twoYearsAgoEnd),
       ]);
+
+      if (!sessionTokenRef.current) return;
 
       const contributions: any[] = [];
       const processWeeks = (weeks: any[]) => {
@@ -613,7 +787,11 @@ export default function Home() {
 
       const uniqueContributionsMap: { [date: string]: number } = {};
       contributions.forEach((c) => {
-        uniqueContributionsMap[c.date] = c.count;
+        if (!c.date) return;
+        uniqueContributionsMap[c.date] = Math.max(
+          uniqueContributionsMap[c.date] ?? 0,
+          c.count,
+        );
       });
 
       const uniqueContributions = Object.entries(uniqueContributionsMap).map(
@@ -630,18 +808,8 @@ export default function Home() {
       const streakValue = calculateStreak(uniqueContributions);
       setStreak(streakValue);
 
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, "0");
-      const day = String(now.getDate()).padStart(2, "0");
-      const todayStr = `${year}-${month}-${day}`;
-
-      const oneYearAgoYear = oneYearAgo.getFullYear();
-      const oneYearAgoMonth = String(oneYearAgo.getMonth() + 1).padStart(
-        2,
-        "0",
-      );
-      const oneYearAgoDay = String(oneYearAgo.getDate()).padStart(2, "0");
-      const oneYearAgoStr = `${oneYearAgoYear}-${oneYearAgoMonth}-${oneYearAgoDay}`;
+      const todayStr = formatLocalDate(now);
+      const oneYearAgoStr = formatLocalDate(oneYearAgo);
 
       const past365Days = uniqueContributions.filter((c: any) => {
         return c.date >= oneYearAgoStr && c.date <= todayStr;
@@ -656,23 +824,28 @@ export default function Home() {
         contributions: { status: "success", errorCount: 0 },
       }));
     } catch (error) {
-      console.error(
-        "Error fetching contribution calendar, retrying in 3s...",
-        error,
-      );
+      console.error("Error fetching contribution calendar:", error);
+      const nextRetry = isRetryableError(error) ? retryCount + 1 : MAX_RETRIES;
       setLoadStates((prev) => ({
         ...prev,
         contributions: {
           status: "error",
-          errorCount: prev.contributions.errorCount + 1,
+          errorCount: nextRetry,
         },
       }));
-      setTimeout(fetchContributionCalendarWithRetry, 3000);
+      if (isRetryableError(error)) {
+        scheduleRetry("contributions", retryCount, () =>
+          fetchContributionCalendarWithRetry(retryCount + 1),
+        );
+      }
     }
   }
 
-  async function fetchNotificationsWithRetry() {
-    if (!username || !session?.accessToken) return;
+  async function fetchNotificationsWithRetry(retryCount = 0) {
+    const token = sessionTokenRef.current;
+    const currentUsername = usernameRef.current;
+    if (!currentUsername || !token) return;
+    clearRetryTimer("notifications");
     setLoadStates((prev) => ({
       ...prev,
       notifications: { ...prev.notifications, status: "loading" },
@@ -683,60 +856,68 @@ export default function Home() {
       const sinceISO = thirtyDaysAgo.toISOString();
 
       const headers = {
-        Authorization: `Bearer ${session.accessToken}`,
+        Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
       };
 
       const fetchWithCheck = async (url: string) => {
         const res = await fetch(url, { headers });
         if (!res.ok) {
-          throw new Error(`Failed to fetch ${url}: Status ${res.status}`);
+          throw new ApiError(
+            `Failed to fetch ${url}: Status ${res.status}`,
+            res.status,
+          );
         }
         return res.json();
       };
 
+      const encodedUser = encodeURIComponent(currentUsername);
+
       // 1. Fetch Inbox Notifications
       const notifs = await fetchWithCheck(
-        `https://api.github.com/notifications?all=true&since=${sinceISO}`,
+        `https://api.github.com/notifications?all=true&per_page=100&since=${sinceISO}`,
       );
 
       // 2. Fetch Received Events (stars, forks)
       const events = await fetchWithCheck(
-        `https://api.github.com/users/${username}/received_events?per_page=100`,
+        `https://api.github.com/users/${encodedUser}/received_events?per_page=100`,
       );
 
       // 3. Fetch User's Merged PRs
       const sinceDateOnly = sinceISO.split("T")[0];
       const mergedPRsData = await fetchWithCheck(
-        `https://api.github.com/search/issues?q=is:pr+author:${username}+is:merged+merged:>=${sinceDateOnly}&per_page=50`,
+        `https://api.github.com/search/issues?q=is:pr+author:${encodedUser}+is:merged+merged:>=${sinceDateOnly}&per_page=50`,
       );
       const mergedPRs = mergedPRsData?.items || [];
 
       // 4. Fetch User's Opened PRs
       const openedPRsData = await fetchWithCheck(
-        `https://api.github.com/search/issues?q=is:pr+author:${username}+created:>=${sinceDateOnly}&per_page=50`,
+        `https://api.github.com/search/issues?q=is:pr+author:${encodedUser}+created:>=${sinceDateOnly}&per_page=50`,
       );
       const openedPRs = openedPRsData?.items || [];
 
+      if (!sessionTokenRef.current) return;
+
       const feed: any[] = [];
 
-      // Parse Inbox Notifications
+      // Parse Inbox Notifications (cap latest_comment_url enrichment to top 15 recent items)
       if (Array.isArray(notifs)) {
-        const notifPromises = notifs.map(async (n: any) => {
+        const allowedReasons = [
+          "mention",
+          "review_requested",
+          "author",
+          "comment",
+          "subscribed",
+          "assign",
+        ];
+        const relevantNotifs = notifs.filter((n: any) => {
           const notifDate = new Date(n.updated_at);
-          const allowedReasons = [
-            "mention",
-            "review_requested",
-            "author",
-            "comment",
-            "subscribed",
-            "assign",
-          ];
-          if (notifDate < thirtyDaysAgo || !allowedReasons.includes(n.reason)) {
-            return null;
-          }
+          return notifDate >= thirtyDaysAgo && allowedReasons.includes(n.reason);
+        });
 
-          // Default actor is the repository owner (fallback)
+        const parsedNotifs: any[] = [];
+        for (let idx = 0; idx < relevantNotifs.length; idx++) {
+          const n = relevantNotifs[idx];
           let actor = {
             login: n.repository.owner.login,
             avatarUrl: n.repository.owner.avatar_url,
@@ -765,11 +946,16 @@ export default function Home() {
             n.reason === "subscribed"
           ) {
             type = "comment";
-            actionText = "commented on your pull request";
+            const subjectType = n.subject?.type;
+            actionText =
+              subjectType === "PullRequest"
+                ? "commented on your pull request"
+                : subjectType === "Issue"
+                  ? "commented on an issue"
+                  : "updated";
           }
 
-          // Try to fetch the latest comment details to get the actual actor and type
-          if (n.subject.latest_comment_url) {
+          if (n.subject.latest_comment_url && idx < 15) {
             try {
               const commentRes = await fetch(n.subject.latest_comment_url, {
                 headers,
@@ -777,12 +963,11 @@ export default function Home() {
               if (commentRes.ok) {
                 const commentData = await commentRes.json();
                 if (commentData.user) {
-                  // Skip if the user commented/reviewed their own thread
                   if (
                     commentData.user.login.toLowerCase() ===
-                    username.toLowerCase()
+                    currentUsername.toLowerCase()
                   ) {
-                    return null;
+                    continue;
                   }
                   actor = {
                     login: commentData.user.login,
@@ -799,7 +984,10 @@ export default function Home() {
                     actionText = "commented on your pull request";
                   } else if (url.includes("#issuecomment")) {
                     type = "comment";
-                    actionText = "commented on your pull request";
+                    actionText =
+                      n.subject?.type === "Issue"
+                        ? "commented on an issue"
+                        : "commented on your pull request";
                   }
                 }
               }
@@ -808,7 +996,7 @@ export default function Home() {
             }
           }
 
-          return {
+          parsedNotifs.push({
             id: `notif-${n.id}`,
             type,
             reason: n.reason,
@@ -818,10 +1006,9 @@ export default function Home() {
             actor,
             createdAt: n.updated_at,
             url,
-          };
-        });
+          });
+        }
 
-        const parsedNotifs = (await Promise.all(notifPromises)).filter(Boolean);
         feed.push(...parsedNotifs);
       }
 
@@ -832,7 +1019,7 @@ export default function Home() {
           if (eventDate >= thirtyDaysAgo) {
             if (e.type === "WatchEvent" && e.payload?.action === "started") {
               const repoOwner = e.repo.name.split("/")[0];
-              if (repoOwner.toLowerCase() === username.toLowerCase()) {
+              if (repoOwner.toLowerCase() === currentUsername.toLowerCase()) {
                 feed.push({
                   id: `event-${e.id}`,
                   type: "star",
@@ -848,7 +1035,7 @@ export default function Home() {
               }
             } else if (e.type === "ForkEvent") {
               const repoOwner = e.repo.name.split("/")[0];
-              if (repoOwner.toLowerCase() === username.toLowerCase()) {
+              if (repoOwner.toLowerCase() === currentUsername.toLowerCase()) {
                 feed.push({
                   id: `event-${e.id}`,
                   type: "fork",
@@ -880,15 +1067,16 @@ export default function Home() {
               "https://api.github.com/repos/",
               "",
             );
-            const owner = repoFullName.split("/")[0];
             feed.push({
               id: `merged-${pr.id}`,
               type: "merged",
               title: pr.title,
               repo: repoFullName,
               actor: {
-                login: owner,
-                avatarUrl: `https://github.com/${owner}.png`,
+                login: pr.user?.login || currentUsername,
+                avatarUrl:
+                  pr.user?.avatar_url ||
+                  `https://github.com/${currentUsername}.png`,
               },
               createdAt: prMergedAt,
               url: pr.html_url,
@@ -913,8 +1101,10 @@ export default function Home() {
               title: pr.title,
               repo: repoFullName,
               actor: {
-                login: pr.user.login,
-                avatarUrl: pr.user.avatar_url,
+                login: pr.user?.login || currentUsername,
+                avatarUrl:
+                  pr.user?.avatar_url ||
+                  `https://github.com/${currentUsername}.png`,
               },
               createdAt: prCreatedAt,
               url: pr.html_url,
@@ -927,21 +1117,27 @@ export default function Home() {
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
+      if (!sessionTokenRef.current) return;
       setNotifications(feed);
       setLoadStates((prev) => ({
         ...prev,
         notifications: { status: "success", errorCount: 0 },
       }));
     } catch (error) {
-      console.error("Error fetching notifications, retrying in 3s...", error);
+      console.error("Error fetching notifications:", error);
+      const nextRetry = isRetryableError(error) ? retryCount + 1 : MAX_RETRIES;
       setLoadStates((prev) => ({
         ...prev,
         notifications: {
           status: "error",
-          errorCount: prev.notifications.errorCount + 1,
+          errorCount: nextRetry,
         },
       }));
-      setTimeout(fetchNotificationsWithRetry, 3000);
+      if (isRetryableError(error)) {
+        scheduleRetry("notifications", retryCount, () =>
+          fetchNotificationsWithRetry(retryCount + 1),
+        );
+      }
     }
   }
 
@@ -955,9 +1151,9 @@ export default function Home() {
   }
 
   useEffect(() => {
-    function handleMouseMove(e: MouseEvent) {
-      if (!dragging) return;
+    if (!dragging) return;
 
+    function handleMouseMove(e: MouseEvent) {
       setPosition({
         x: e.clientX - dragOffset.x,
         y: e.clientY - dragOffset.y,
@@ -970,10 +1166,12 @@ export default function Home() {
 
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("blur", handleMouseUp);
 
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
+      window.removeEventListener("blur", handleMouseUp);
     };
   }, [dragging, dragOffset]);
 
@@ -1156,9 +1354,15 @@ export default function Home() {
                   src={session.user.image}
                   className="w-8 h-8 rounded-full object-cover hover:cursor-pointer ring-1 ring-zinc-800"
                   alt="avatar"
-                  onClick={() =>
-                    window.open(`https://github.com/${username}`, "_blank")
-                  }
+                  onClick={() => {
+                    if (username) {
+                      window.open(
+                        `https://github.com/${encodeURIComponent(username)}`,
+                        "_blank",
+                        "noopener,noreferrer",
+                      );
+                    }
+                  }}
                 />
               ) : (
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono text-zinc-400 bg-zinc-900 border border-zinc-800">
@@ -1379,44 +1583,28 @@ export default function Home() {
               <IssuesAndPRs
                 session={session}
                 username={username}
-                onLoadComplete={() => {
-                  if (selectedTab === "Issues & PRs") {
-                    setIsTabLoading(false);
-                  }
-                }}
+                onLoadComplete={handleIssuesLoadComplete}
               />
             )}
             {selectedTab === "Reviews & Comments" && (
               <ReviewsAndComments
                 session={session}
                 username={username}
-                onLoadComplete={() => {
-                  if (selectedTab === "Reviews & Comments") {
-                    setIsTabLoading(false);
-                  }
-                }}
+                onLoadComplete={handleReviewsLoadComplete}
               />
             )}
             {selectedTab === "Organizations" && (
               <Organizations
                 session={session}
                 username={username}
-                onLoadComplete={() => {
-                  if (selectedTab === "Organizations") {
-                    setIsTabLoading(false);
-                  }
-                }}
+                onLoadComplete={handleOrgsLoadComplete}
               />
             )}
             {selectedTab === "GitStats" && (
               <GitWrapped
                 session={session}
                 username={username}
-                onLoadComplete={() => {
-                  if (selectedTab === "GitStats") {
-                    setIsTabLoading(false);
-                  }
-                }}
+                onLoadComplete={handleGitStatsLoadComplete}
               />
             )}
           </main>
