@@ -213,6 +213,20 @@ const personaThemes: Record<string, ThemeStyle> = {
       "group-hover/bar:bg-violet-400 group-hover/bar:shadow-[0_0_8px_rgba(167,139,250,0.5)]",
     banner: "/night.jpg",
   },
+  "Silent Achiever": {
+    primaryText: "text-zinc-400",
+    accentBg: "bg-zinc-900/40",
+    accentBorder: "border-zinc-700/50",
+    glow: "shadow-zinc-500/5",
+    glowColor: "bg-zinc-500",
+    spotlight: "#71717a",
+    icon: MoonIcon,
+    desc: "A quiet stretch in this cycle. Rest, planning, and offline thinking before the next sprint.",
+    themeTitle: "Quiet Orbit",
+    barColor: "bg-zinc-600/80",
+    barHoverColor: "group-hover/bar:bg-zinc-400",
+    banner: "/night.jpg",
+  },
 };
 
 function calculateTimeStats(
@@ -346,9 +360,7 @@ function MonthlyStatCard({
 }) {
   const rawPersona = timeStats?.persona ?? null;
   const persona =
-    rawPersona && rawPersona !== "Silent Achiever" && personaThemes[rawPersona]
-      ? rawPersona
-      : null;
+    rawPersona && personaThemes[rawPersona] ? rawPersona : null;
   const theme = persona ? personaThemes[persona] : null;
   const isPersonaLoading = !persona || !theme;
 
@@ -594,12 +606,7 @@ function isValidCache(cache: unknown): cache is GitStatsCache {
 
   for (const stat of c.stats) {
     const tStats = c.monthlyTimeStats[stat.month];
-    if (
-      !tStats ||
-      !tStats.persona ||
-      tStats.persona === "Silent Achiever" ||
-      !personaThemes[tStats.persona]
-    ) {
+    if (!tStats || !tStats.persona || !personaThemes[tStats.persona]) {
       return false;
     }
   }
@@ -1093,11 +1100,9 @@ export default function GitWrapped({
     }
 
     const validPersona =
-      effectiveTimeStats.persona &&
-      effectiveTimeStats.persona !== "Silent Achiever" &&
-      personaThemes[effectiveTimeStats.persona]
+      effectiveTimeStats.persona && personaThemes[effectiveTimeStats.persona]
         ? effectiveTimeStats.persona
-        : "Nocturnal Developer";
+        : "Silent Achiever";
 
     const theme = personaThemes[validPersona];
 
