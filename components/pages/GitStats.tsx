@@ -1058,8 +1058,6 @@ export default function GitWrapped({
       else if (j === 3 && k !== 13) suffix = "rd";
 
       mostActiveDayText = `${monthName} ${dayNum}${suffix} (${maxVal} contributions)`;
-    } else {
-      mostActiveDayText = "No active contributions";
     }
   }
 
