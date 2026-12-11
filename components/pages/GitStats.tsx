@@ -313,22 +313,37 @@ async function fetchMonthTimeStats(
     Accept: "application/vnd.github+json",
   };
 
-  const commitUrl = `https://api.github.com/search/commits?q=author:${encodedUser}+committer-date:${fromStr}..${toStr}&per_page=100`;
-  const issueUrl = `https://api.github.com/search/issues?q=author:${encodedUser}+created:${fromStr}..${toStr}&per_page=100`;
+  const commitBaseUrl = `https://api.github.com/search/commits?q=author:${encodedUser}+committer-date:${fromStr}..${toStr}&per_page=100`;
+  const issueBaseUrl = `https://api.github.com/search/issues?q=author:${encodedUser}+created:${fromStr}..${toStr}&per_page=100`;
+
+  const fetchPagedSearchItems = async <T,>(
+    baseUrl: string,
+  ): Promise<{ items: T[]; hadError: boolean }> => {
+    const allItems: T[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const res = await fetch(`${baseUrl}&page=${page}`, { headers, signal });
+      if (!res.ok) {
+        return { items: allItems, hadError: true };
+      }
+      const data = await res.json();
+      const pageItems: T[] = data.items || [];
+      allItems.push(...pageItems);
+      if (pageItems.length < 100) break;
+    }
+    return { items: allItems, hadError: false };
+  };
 
   try {
-    const [commitRes, issueRes] = await Promise.all([
-      fetch(commitUrl, { headers, signal }),
-      fetch(issueUrl, { headers, signal }),
+    const [commitResult, issueResult] = await Promise.all([
+      fetchPagedSearchItems<{ commit?: { committer?: { date?: string } } }>(
+        commitBaseUrl,
+      ),
+      fetchPagedSearchItems<{ created_at?: string }>(issueBaseUrl),
     ]);
 
-    const hadError = !commitRes.ok || !issueRes.ok;
-    const commitData = commitRes.ok ? await commitRes.json() : { items: [] };
-    const issueData = issueRes.ok ? await issueRes.json() : { items: [] };
-
     return {
-      stats: calculateTimeStats(commitData.items, issueData.items),
-      hadError,
+      stats: calculateTimeStats(commitResult.items, issueResult.items),
+      hadError: commitResult.hadError || issueResult.hadError,
     };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
