@@ -776,6 +776,28 @@ export default function GitWrapped({
                 }
               }
             }
+            pullRequestContributionsByRepository(maxRepositories: 100) {
+              contributions {
+                totalCount
+              }
+              repository {
+                nameWithOwner
+                primaryLanguage {
+                  name
+                }
+              }
+            }
+            issueContributionsByRepository(maxRepositories: 100) {
+              contributions {
+                totalCount
+              }
+              repository {
+                nameWithOwner
+                primaryLanguage {
+                  name
+                }
+              }
+            }
             contributionCalendar {
               weeks {
                 contributionDays {
@@ -858,38 +880,38 @@ export default function GitWrapped({
           dayEntries.sort((a, b) => a.date.localeCompare(b.date));
           const history = dayEntries.map((e) => e.count);
 
-          // Calculate language scores based on commits and reviews in repositories
+          // Calculate language scores and unique repositories across commits, reviews, PRs, and issues
           const languageScores: { [name: string]: number } = {};
+          const uniqueReposSet = new Set<string>();
 
-          if (monthData?.commitContributionsByRepository) {
-            monthData.commitContributionsByRepository.forEach(
-              (c: {
-                repository?: { primaryLanguage?: { name?: string } };
+          const repoCollections = [
+            monthData?.commitContributionsByRepository,
+            monthData?.pullRequestReviewContributionsByRepository,
+            monthData?.pullRequestContributionsByRepository,
+            monthData?.issueContributionsByRepository,
+          ];
+
+          repoCollections.forEach((collection) => {
+            if (!Array.isArray(collection)) return;
+            collection.forEach(
+              (entry: {
+                repository?: {
+                  nameWithOwner?: string;
+                  primaryLanguage?: { name?: string };
+                };
                 contributions?: { totalCount?: number };
               }) => {
-                const lang = c.repository?.primaryLanguage?.name;
-                const count = c.contributions?.totalCount || 0;
+                if (entry.repository?.nameWithOwner) {
+                  uniqueReposSet.add(entry.repository.nameWithOwner);
+                }
+                const lang = entry.repository?.primaryLanguage?.name;
+                const count = entry.contributions?.totalCount || 0;
                 if (lang && count > 0) {
                   languageScores[lang] = (languageScores[lang] || 0) + count;
                 }
               },
             );
-          }
-
-          if (monthData?.pullRequestReviewContributionsByRepository) {
-            monthData.pullRequestReviewContributionsByRepository.forEach(
-              (r: {
-                repository?: { primaryLanguage?: { name?: string } };
-                contributions?: { totalCount?: number };
-              }) => {
-                const lang = r.repository?.primaryLanguage?.name;
-                const count = r.contributions?.totalCount || 0;
-                if (lang && count > 0) {
-                  languageScores[lang] = (languageScores[lang] || 0) + count;
-                }
-              },
-            );
-          }
+          });
 
           let mostUsedLanguage = "N/A";
           let maxScore = 0;
@@ -899,22 +921,6 @@ export default function GitWrapped({
               mostUsedLanguage = lang;
             }
           });
-
-          const uniqueReposSet = new Set<string>();
-          (monthData?.commitContributionsByRepository || []).forEach(
-            (repoEntry: any) => {
-              if (repoEntry.repository?.nameWithOwner) {
-                uniqueReposSet.add(repoEntry.repository.nameWithOwner);
-              }
-            },
-          );
-          (monthData?.pullRequestReviewContributionsByRepository || []).forEach(
-            (repoEntry: any) => {
-              if (repoEntry.repository?.nameWithOwner) {
-                uniqueReposSet.add(repoEntry.repository.nameWithOwner);
-              }
-            },
-          );
 
           return {
             month: m.label,
