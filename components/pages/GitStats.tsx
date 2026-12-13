@@ -60,16 +60,25 @@ function getPastMonths(count: number = 6) {
   const now = new Date();
 
   for (let i = 0; i < count; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const year = d.getFullYear();
-    const month = d.getMonth();
+    const from = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1, 0, 0, 0, 0),
+    );
+    const to = new Date(
+      Date.UTC(
+        from.getUTCFullYear(),
+        from.getUTCMonth() + 1,
+        0,
+        23,
+        59,
+        59,
+        999,
+      ),
+    );
 
-    const from = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0));
-    const to = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));
-
-    const label = d.toLocaleDateString("en-US", {
+    const label = from.toLocaleDateString("en-US", {
       month: "long",
       year: "numeric",
+      timeZone: "UTC",
     });
 
     months.push({
