@@ -1007,15 +1007,15 @@ export default function GitWrapped({
     return () => {
       clearTimeout(timer);
       controller.abort();
+      abortControllerRef.current?.abort();
     };
   }, [fetchMonthlyStats]);
 
   const handleRefresh = async () => {
     // Bust the sessionStorage cache so we truly re-fetch everything.
-    if (session?.accessToken) {
-      clearCache(session.accessToken);
+    if (token) {
+      clearCache(token);
     }
-    setLoading(true);
     await fetchMonthlyStats(true);
   };
 
