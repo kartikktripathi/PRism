@@ -696,6 +696,10 @@ export default function GitWrapped({
   const [loading, setLoading] = useState<boolean>(() => !cachedOnMount);
   const [error, setError] = useState<string | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedMonth(null);
+  }, [username, token]);
   const [monthlyTimeStats, setMonthlyTimeStats] = useState<
     Record<string, TimeStats>
   >(() => cachedOnMount?.monthlyTimeStats ?? {});
