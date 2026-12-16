@@ -250,6 +250,7 @@ function calculateTimeStats(
   const processDate = (dateString?: string) => {
     if (!dateString) return;
     const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return;
     const hour = date.getHours();
 
     if (hour >= 5 && hour < 12) {
